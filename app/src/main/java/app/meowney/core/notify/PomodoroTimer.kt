@@ -20,9 +20,6 @@ import app.meowney.MainActivity
 import app.meowney.R
 import app.meowney.container
 import app.meowney.core.CatEvent
-import app.meowney.core.db.CoinEntryEntity
-import app.meowney.core.db.FocusSessionEntity
-import app.meowney.core.game.RewardRules
 import app.meowney.core.habit.Phase
 import app.meowney.core.habit.PomodoroConfig
 import app.meowney.core.habit.PomodoroEngine
@@ -141,19 +138,16 @@ object PomodoroTimer {
         ongoing(context, cfg, s)
     }
 
-    /** One focus block: the session row, coins when finished, minutes for its habit. */
+    /** One focus block: the session row, coins when finished, minutes for its habit (if it still exists). */
     private suspend fun record(context: Context, habitId: Long?, start: Long, minutes: Int, completed: Boolean): Int {
-        val c = context.container
         val day = Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).toLocalDate()
-        val db = c.db
-        val id = db.habits().insertFocus(FocusSessionEntity(habitId = habitId, startedAt = start, focusMinutes = minutes, completed = completed, day = day.toEpochDay()))
-        var coins = 0
-        if (completed) {
-            db.money().insertCoins(listOf(CoinEntryEntity(delta = RewardRules.FOCUS_SESSION, reason = RewardRules.R_FOCUS, refId = id, day = day.toEpochDay())))
-            coins += RewardRules.FOCUS_SESSION
-        }
-        if (habitId != null) coins += c.habits.addMinutes(habitId, minutes, day).coins
-        return coins
+        return context.container.habits.recordFocus(habitId, start, minutes, completed, day)
+    }
+
+    /** Habit [habitId] was deleted: the running Pomodoro keeps going but no longer counts minutes for it. */
+    suspend fun forgetHabit(context: Context, habitId: Long) = lock.withLock {
+        val (cfg, s) = context.container.settings.pomodoroNow()
+        if (s != null && s.habitId == habitId) apply(context, cfg, s.copy(habitId = null))
     }
 
     private fun alarmIntent(context: Context) = PendingIntent.getBroadcast(

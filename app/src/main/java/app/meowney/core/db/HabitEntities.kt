@@ -17,7 +17,7 @@ data class HabitEntity(
     val name: String,
     /** CHECK / COUNT / TIMER / QUIT */
     val type: String,
-    /** Cell in assets/icons/raven16.png. */
+    /** An [app.meowney.core.ui.AppIcons] id (old habits: a raven16 cell, shown as its look-alike). */
     val icon: Int,
     /** Times a day (COUNT) or minutes a day (TIMER); 1 for CHECK and QUIT. */
     val target: Int = 1,
@@ -108,6 +108,10 @@ interface HabitDao {
     @Insert suspend fun insertHabit(h: HabitEntity): Long
 
     @Update suspend fun updateHabit(h: HabitEntity)
+
+    /** Its logs go with it (cascade); focus sessions keep their minutes with no habit. */
+    @Query("DELETE FROM habit WHERE id = :id")
+    suspend fun deleteHabit(id: Long): Int
 
     @Query("SELECT * FROM habit_log WHERE day = :day")
     fun logsOn(day: Long): Flow<List<HabitLogEntity>>

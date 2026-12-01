@@ -56,7 +56,7 @@ fun RewardsTab(vm: GiftViewModel, onUse: (VoucherEntity) -> Unit) {
             )
         }
         if (open.isNotEmpty()) {
-            item { PixelText("PHIẾU CỦA SEN", style = type.caption, color = Pal.GoldDeep) }
+            item { PixelText("PHIẾU CỦA SEN", style = type.caption, color = Pal.AccentDeep) }
             items(open, key = { "v${it.id}" }) { v ->
                 PixelPanel(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.unit * 2)) {
@@ -69,7 +69,7 @@ fun RewardsTab(vm: GiftViewModel, onUse: (VoucherEntity) -> Unit) {
                 }
             }
         }
-        item { PixelText("PHẦN THƯỞNG", style = type.caption, color = Pal.GoldDeep) }
+        item { PixelText("PHẦN THƯỞNG", style = type.caption, color = Pal.AccentDeep) }
         if (rewards.isEmpty()) {
             item { PixelText("Chưa có phần thưởng nào. Thử \"Trà sữa\" 300 xu, \"Xem phim\" 1.000 xu...", style = type.body, color = Pal.InkSoft) }
         }

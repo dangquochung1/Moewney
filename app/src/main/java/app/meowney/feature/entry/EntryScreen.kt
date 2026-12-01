@@ -1,8 +1,9 @@
 package app.meowney.feature.entry
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import app.meowney.core.ui.IconChip
+import app.meowney.core.ui.AppIconBadge
 import app.meowney.core.ui.SegmentedTabs
 import app.meowney.core.ui.Soft
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +41,6 @@ import app.meowney.core.ui.PixelScreen
 import app.meowney.core.ui.PixelText
 import app.meowney.core.ui.PixelTextButton
 import app.meowney.core.ui.PixelTextField
-import app.meowney.core.ui.RavenIcon
 import java.time.LocalDate
 
 private enum class Picker { Wallet, ToWallet, Jar, Date, Note }
@@ -95,13 +95,13 @@ fun EntryScreen(vm: EntryViewModel, onBack: () -> Unit, onDone: () -> Unit, onPo
                 PixelChip(dayLabel(s.date)) { picker = Picker.Date }
                 PixelChip(if (s.note.isBlank()) "+ ghi chú" else s.note) { picker = Picker.Note }
             }
-            s.message?.let { PixelText(it, style = type.body, color = Pal.GoldDeep) }
+            s.message?.let { PixelText(it, style = type.body, color = Pal.AccentDeep) }
             if (s.mode != EntryMode.TRANSFER) {
                 if (s.editing == null) {
                     PixelText(
                         if (s.mode == EntryMode.INCOME) "Gõ số tiền rồi chạm một nguồn thu để rót vào lọ." else "Gõ số tiền rồi chạm một danh mục để lưu ngay.",
-                        style = type.caption, color = Pal.GoldDeep,
-                        modifier = Modifier.fillMaxWidth().background(Pal.GoldTint, Soft.Field).padding(horizontal = m.unit * 5, vertical = m.unit * 3),
+                        style = type.caption, color = Pal.AccentDeep,
+                        modifier = Modifier.fillMaxWidth().background(Pal.AccentTint, Soft.Field).padding(horizontal = m.unit * 5, vertical = m.unit * 3),
                     )
                 }
                 CategoryGrid(s.visibleCategories, s.categoryId.takeIf { s.editing != null }, onPick = vm::category)
@@ -177,11 +177,11 @@ private fun CategoryGrid(categories: List<CategoryEntity>, selected: Long?, onPi
                     .padding(vertical = m.unit),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                IconChip(cat.icon, tint = if (cat.id == selected) Pal.Gold else Pal.GreenTint)
+                AppIconBadge(cat.icon, size = 44.dp, selected = cat.id == selected)
                 PixelText(
                     cat.name,
                     style = type.caption,
-                    color = if (cat.id == selected) Pal.GoldDeep else Pal.Ink,
+                    color = if (cat.id == selected) Pal.AccentDeep else Pal.Ink,
                     align = TextAlign.Center,
                     maxLines = 1,
                 )

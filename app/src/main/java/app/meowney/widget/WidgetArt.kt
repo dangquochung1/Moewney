@@ -29,12 +29,13 @@ import app.meowney.core.data.TodaySnapshot
 import app.meowney.core.sprite.SpriteAtlas
 import app.meowney.core.sprite.drawSprite
 import app.meowney.core.ui.Pal
+import app.meowney.core.ui.STILL_SKY
+import app.meowney.core.ui.SeasonPalette
 import app.meowney.core.ui.SkyLibrary
-import app.meowney.feature.room.CatClock
+import app.meowney.core.ui.ThemeSeason
+import app.meowney.core.ui.drawSeasonSky
 import app.meowney.feature.room.PlanetScene
 import app.meowney.feature.room.SeasonOverlay
-import kotlin.math.ceil
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
@@ -63,9 +64,6 @@ object WidgetArt {
         }
         drawIntoCanvas { it.nativeCanvas.drawText(s, x, baseline, p) }
     }
-
-    /** The cat naps at the same hours as in the app. */
-    fun asleep(hour: Int) = CatClock.sleepHour(hour)
 
     private fun pose(scene: CatScene) = when (scene) {
         CatScene.CALM -> "sit"
@@ -98,19 +96,19 @@ object WidgetArt {
      * The cat on its planet at scene resolution ([p] says where things go): the season behind,
      * the planet (no turning), the cat in the pose of the day or asleep, the season in front.
      */
-    private fun sceneBitmap(atlas: SpriteAtlas, skies: SkyLibrary, s: TodaySnapshot, p: PlanetScene, hour: Int): ImageBitmap {
+    private fun sceneBitmap(atlas: SpriteAtlas, skies: SkyLibrary, s: TodaySnapshot, p: PlanetScene, phase: WidgetPhase): ImageBitmap {
         val out = ImageBitmap(p.width, p.height)
         val look = s.look
         val w = p.width.toFloat()
         val h = p.height.toFloat()
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(out), Size(w, h)) {
             with(SeasonOverlay) { behind(look.season, STILL, w, h) }
-            val planet = skies.planet(if (CatClock.isNight(hour)) "moon" else "earth")
+            val planet = skies.planet(if (phase.night) "moon" else "earth")
             val left = (p.cx - planet.width / 2f).roundToInt()
             val top = (p.cy - planet.height / 2f).roundToInt()
             drawImage(planet, dstOffset = IntOffset(left, top), dstSize = IntSize(planet.width, planet.height), filterQuality = FilterQuality.None)
             drawOval(Color(0x33000000), Offset(p.feetX - 8f, p.feetY - 2f), Size(16f, 3f))
-            val asleep = s.onboarded && asleep(hour)
+            val asleep = s.onboarded && phase.asleep
             val anim = if (asleep) "sleep1_r" else pose(s.scene)
             val cat = atlas.getOrNull("cat/${s.catColor}/$anim") ?: atlas["cat/${s.catColor}/sit"]
             drawSprite(cat, 0, p.feetX, p.feetY)
@@ -130,21 +128,16 @@ object WidgetArt {
      * edge like on the home screen; the planet and the cat are laid out by [PlanetScene].
      * [plus] adds the round "ghi" button in the corner.
      */
-    fun scene(atlas: SpriteAtlas, skies: SkyLibrary, s: TodaySnapshot, w: Int, h: Int, hour: Int, radius: Float, plus: Boolean = false): Bitmap {
+    fun scene(atlas: SpriteAtlas, skies: SkyLibrary, s: TodaySnapshot, w: Int, h: Int, phase: WidgetPhase, radius: Float, plus: Boolean = false): Bitmap {
         val p = PlanetScene.of(w.coerceAtLeast(1), h.coerceAtLeast(1))
-        val art = sceneBitmap(atlas, skies, s, p, hour)
-        val sky = skies.sky(if (CatClock.isNight(hour)) SkyLibrary.HOME_NIGHT else SkyLibrary.HOME_DAY)
+        val art = sceneBitmap(atlas, skies, s, p, phase)
+        val season = s.themeSeason ?: phase.autoSeason
+        val palette = SeasonPalette.of(season)
         return paint(w, h) {
             val clip = Path().apply { addRoundRect(RoundRect(Rect(0f, 0f, w.toFloat(), h.toFloat()), CornerRadius(radius))) }
             clipPath(clip) {
-                sky.layers.firstOrNull()?.let { back ->
-                    val k = ceil(max(h.toFloat() / back.height, w.toFloat() / back.width)).toInt().coerceAtLeast(1)
-                    val dw = back.width * k
-                    val dh = back.height * k
-                    for (layer in sky.layers) {
-                        drawImage(layer, dstOffset = IntOffset((w - dw) / 2, h - dh), dstSize = IntSize(dw, dh), filterQuality = FilterQuality.None)
-                    }
-                }
+                // the same soft sky as the app's home, one still frame
+                drawSeasonSky(season, phase.night, STILL_SKY)
                 drawImage(
                     art,
                     dstOffset = IntOffset(p.offsetX, p.offsetY),
@@ -155,8 +148,8 @@ object WidgetArt {
             if (plus) {
                 val r = minOf(w, h) * 0.11f
                 val c = Offset(w - r * 1.5f, h - r * 1.5f)
-                drawCircle(Pal.GoldLip, r, c + Offset(0f, r * 0.12f))
-                drawCircle(Pal.Gold, r, c)
+                drawCircle(palette.accentLip, r, c + Offset(0f, r * 0.12f))
+                drawCircle(palette.accent, r, c)
                 val t = r * 0.16f
                 drawRect(Pal.Ink, Offset(c.x - r * 0.5f, c.y - t), Size(r, t * 2))
                 drawRect(Pal.Ink, Offset(c.x - t, c.y - r * 0.5f), Size(t * 2, r))
@@ -164,12 +157,13 @@ object WidgetArt {
         }
     }
 
-    /** A soft rounded button with a label of one or two lines. [primary] = the gold "+". */
-    fun button(tf: Typeface, label: String, w: Int, h: Int, primary: Boolean, radius: Float): Bitmap = paint(w, h) {
+    /** A soft rounded button with a label of one or two lines. [primary] = the "+" in the season's accent. */
+    fun button(tf: Typeface, label: String, w: Int, h: Int, primary: Boolean, radius: Float, season: ThemeSeason): Bitmap = paint(w, h) {
+        val palette = SeasonPalette.of(season)
         val r = CornerRadius(radius)
         val lip = h * 0.05f
-        if (primary) drawRoundRect(Pal.GoldLip, Offset(0f, lip), Size(w.toFloat(), h - lip), r)
-        drawRoundRect(if (primary) Pal.Gold else Pal.Card, Offset.Zero, Size(w.toFloat(), h - lip), r)
+        if (primary) drawRoundRect(palette.accentLip, Offset(0f, lip), Size(w.toFloat(), h - lip), r)
+        drawRoundRect(if (primary) palette.accent else Pal.Card, Offset.Zero, Size(w.toFloat(), h - lip), r)
         if (label == "+") {
             val arm = h * 0.2f
             val t = h * 0.045f

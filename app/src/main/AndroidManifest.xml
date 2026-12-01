@@ -56,6 +56,18 @@
             </intent-filter>
         </receiver>
 
+        <!-- redraws both widgets at dawn, dusk, nap times and season changes -->
+        <receiver
+            android:name=".widget.WidgetClock$Receiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".widget.MeowneySmallWidgetReceiver"
             android:exported="true"

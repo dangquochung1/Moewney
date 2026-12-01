@@ -90,13 +90,25 @@ fun PixelText(
 
 // ------------------------------------------------------------------ panels
 
-/** How a card is filled. [Selected] is a picked cat or option and also gets a gold rim. */
-enum class CardTone(val fill: Color, val border: Color? = null) {
-    Plain(Pal.Card),
-    Faded(Pal.Well),
-    Sky(Pal.SkyTint),
-    Lemon(Pal.GoldTint),
-    Selected(Pal.GoldTint, Pal.Gold),
+/**
+ * How a card is filled. [Lemon] is a reward card (gold stays gold); [Accent] is today's card;
+ * [Selected] is a picked cat or option and also gets a rim. The colours are read when drawn,
+ * so the accent ones follow the season.
+ */
+enum class CardTone {
+    Plain, Faded, Sky, Lemon, Accent, Selected;
+
+    val fill: Color
+        get() = when (this) {
+            Plain -> Pal.Card
+            Faded -> Pal.Well
+            Sky -> Pal.SkyTint
+            Lemon -> Pal.GoldTint
+            Accent, Selected -> Pal.AccentTint
+        }
+
+    val border: Color?
+        get() = if (this == Selected) Pal.Accent else null
 }
 
 /**
@@ -116,10 +128,11 @@ fun PixelPanel(
     val look = if (tone == CardTone.Plain && "disabled" in sprite) CardTone.Faded else tone
     val tight = extraPadding < 2
     val shape = if (tight) Soft.Small else Soft.Card
+    val rim = look.border
     Box(
         modifier = modifier
             .softSurface(look.fill, shape)
-            .then(if (look.border != null) Modifier.border(1.5.dp, look.border, shape) else Modifier)
+            .then(if (rim != null) Modifier.border(1.5.dp, rim, shape) else Modifier)
             .padding(m.unit * (if (tight) 5 else 7)),
         contentAlignment = contentAlignment,
         content = content,
@@ -128,8 +141,8 @@ fun PixelPanel(
 
 // ------------------------------------------------------------------ buttons
 
-/** [Primary] = the gold call to action; [Plain] = white with a hairline; [Tab] = a quiet tab. */
-enum class ButtonLook { Primary, Plain, Tab }
+/** [Primary] = the call to action; [Plain] = white with a hairline; [Tab] = a quiet tab; [Danger] = red, for deleting. */
+enum class ButtonLook { Primary, Plain, Tab, Danger }
 
 @Composable
 fun PixelButton(
@@ -144,19 +157,22 @@ fun PixelButton(
     val m = LocalPixelMetrics.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val primary = look == ButtonLook.Primary
+    val danger = look == ButtonLook.Danger
+    val primary = look == ButtonLook.Primary || danger
     val fill = when {
         !enabled -> Pal.Well
-        primary -> if (pressed) Pal.GoldPressed else Pal.Gold
+        danger -> if (pressed) Pal.RedPressed else Pal.Red
+        primary -> if (pressed) Pal.AccentPressed else Pal.Accent
         else -> if (pressed) Pal.Well else Pal.Card
     }
+    val lip = if (danger) Pal.RedLip else Pal.AccentLip
     Row(
         modifier = modifier
             .defaultMinSize(minHeight = m.unit * 13)
             .drawBehind {
                 val outline = shape.createOutline(size, layoutDirection, this)
-                // a darker lip under the gold button; it disappears while pressed
-                if (primary && enabled && !pressed) translate(top = 2.dp.toPx()) { drawOutline(outline, Pal.GoldLip) }
+                // a darker lip under a filled button; it disappears while pressed
+                if (primary && enabled && !pressed) translate(top = 2.dp.toPx()) { drawOutline(outline, lip) }
                 drawOutline(outline, fill)
             }
             .then(if (!primary && enabled) Modifier.border(1.dp, Pal.Line, shape) else Modifier)
@@ -195,7 +211,12 @@ fun PixelTextButton(
     look: ButtonLook = ButtonLook.Primary,
 ) {
     val m = LocalPixelMetrics.current
-    val ink = if (!enabled) Pal.InkFaint else if (look == ButtonLook.Primary) Pal.OnPrimary else Pal.Ink
+    val ink = when {
+        !enabled -> Pal.InkFaint
+        look == ButtonLook.Danger -> Pal.Card
+        look == ButtonLook.Primary -> Pal.OnPrimary
+        else -> Pal.Ink
+    }
     val icon = glyph(text)
     PixelButton(onClick, modifier, enabled, look, padded = icon == null) {
         if (icon != null) {
@@ -212,7 +233,7 @@ fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit,
     val m = LocalPixelMetrics.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val fill = if (primary) (if (pressed) Pal.GoldPressed else Pal.Gold) else (if (pressed) Pal.Well else Pal.Card)
+    val fill = if (primary) (if (pressed) Pal.AccentPressed else Pal.Accent) else (if (pressed) Pal.Well else Pal.Card)
     Box(
         modifier
             .size(m.unit * 22)

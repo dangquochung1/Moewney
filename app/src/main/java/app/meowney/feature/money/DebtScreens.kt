@@ -90,7 +90,7 @@ fun DebtsScreen(vm: DebtsViewModel, onBack: () -> Unit) {
         }
         PixelText(
             "Còn ${formatVnd(open.sumOf { it.left })} · ${open.size} người",
-            style = type.title, color = Pal.GoldDeep, modifier = Modifier.padding(vertical = m.unit * 2),
+            style = type.title, color = Pal.AccentDeep, modifier = Modifier.padding(vertical = m.unit * 2),
         )
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(m.unit * 2)) {
             if (shown.isEmpty()) {

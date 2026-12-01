@@ -30,14 +30,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -46,43 +43,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import app.meowney.core.money.AmountKey
-
-/** The 16 px Raven icon sheet (assets/icons/raven16.png), 16 cells per row. */
-val LocalIcons = staticCompositionLocalOf<ImageBitmap> { error("Icons not loaded") }
-
-/** One Raven icon cell, drawn at [scale] screen pixels per art pixel (default: UI scale). */
-@Composable
-fun RavenIcon(index: Int, modifier: Modifier = Modifier, scale: Int = LocalPixelMetrics.current.ui) {
-    val sheet = LocalIcons.current
-    val m = LocalPixelMetrics.current
-    Canvas(modifier.size(m.dp(16 * scale))) {
-        drawImage(
-            sheet,
-            srcOffset = IntOffset((index % 16) * 16, (index / 16) * 16),
-            srcSize = IntSize(16, 16),
-            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-            filterQuality = FilterQuality.None,
-        )
-    }
-}
-
-/** A pixel icon sitting in a soft tinted tile, the way list rows show what they are about. */
-@Composable
-fun IconChip(index: Int, modifier: Modifier = Modifier, tint: Color = Pal.GreenTint) {
-    val m = LocalPixelMetrics.current
-    val scale = (m.ui - 2).coerceAtLeast(2)
-    Box(
-        modifier.size(m.dp(16 * scale) + m.unit * 6).background(tint, Soft.Field),
-        contentAlignment = Alignment.Center,
-    ) {
-        RavenIcon(index, scale = scale)
-    }
-}
 
 /** The round "back" button at the top left of a page. */
 @Composable
@@ -91,7 +54,7 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * Full-screen page: cream background (or [backdrop], drawn behind everything), round back
+ * Full-screen page: the season's soft sky (or [backdrop], drawn behind everything), round back
  * button + title row, then [content].
  */
 @Composable
@@ -106,11 +69,13 @@ fun PixelScreen(
 ) {
     val m = LocalPixelMetrics.current
     Box(modifier.fillMaxSize().background(Pal.Canvas)) {
-        backdrop?.invoke()
+        if (backdrop != null) backdrop() else SeasonBackdrop()
         Column(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
+                // a tab page ends at the top of the bottom bar
+                .padding(bottom = LocalBarSpace.current)
                 .padding(horizontal = m.unit * 6),
         ) {
             Row(
@@ -133,7 +98,7 @@ fun PixelChip(text: String, selected: Boolean = false, modifier: Modifier = Modi
     val m = LocalPixelMetrics.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val fill = if (selected) (if (pressed) Pal.GoldPressed else Pal.Gold) else (if (pressed) Pal.Well else Pal.Card)
+    val fill = if (selected) (if (pressed) Pal.AccentPressed else Pal.Accent) else (if (pressed) Pal.Well else Pal.Card)
     Box(
         modifier
             .background(fill, Soft.Pill)
@@ -159,7 +124,7 @@ fun SegmentedTabs(options: List<String>, selected: Int, modifier: Modifier = Mod
             Box(
                 Modifier
                     .weight(1f)
-                    .then(if (on) Modifier.background(Pal.Gold, Soft.Pill) else Modifier)
+                    .then(if (on) Modifier.background(Pal.Accent, Soft.Pill) else Modifier)
                     .clip(Soft.Pill)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(i) }
                     .padding(vertical = m.unit * 4),
@@ -206,7 +171,7 @@ fun PixelKeypad(onKey: (AmountKey) -> Unit, modifier: Modifier = Modifier) {
                     val unit = label in listOf("k", "tr")
                     val source = remember { MutableInteractionSource() }
                     val pressed by source.collectIsPressedAsState()
-                    val fill = if (pressed) Pal.Well else if (unit) Pal.GoldTint else Pal.Card
+                    val fill = if (pressed) Pal.Well else if (unit) Pal.AccentTint else Pal.Card
                     Box(
                         Modifier
                             .weight(1f)
@@ -219,7 +184,7 @@ fun PixelKeypad(onKey: (AmountKey) -> Unit, modifier: Modifier = Modifier) {
                         if (label == "<") {
                             BackspaceGlyph(Modifier.size(m.unit * 12))
                         } else {
-                            PixelText(label, style = LocalPixelType.current.title, color = if (unit) Pal.GoldDeep else Pal.Ink, align = TextAlign.Center)
+                            PixelText(label, style = LocalPixelType.current.title, color = if (unit) Pal.AccentDeep else Pal.Ink, align = TextAlign.Center)
                         }
                     }
                 }
@@ -283,7 +248,7 @@ fun PixelDialog(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Un
             Modifier
                 .fillMaxWidth()
                 .imePadding()
-                .background(Pal.Canvas, RoundedCornerShape(24.dp))
+                .background(Pal.Card, RoundedCornerShape(24.dp))
                 .padding(m.unit * 10),
             verticalArrangement = Arrangement.spacedBy(m.unit * 4),
             content = content,

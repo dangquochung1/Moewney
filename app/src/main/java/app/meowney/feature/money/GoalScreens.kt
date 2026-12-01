@@ -286,7 +286,7 @@ fun GoalsSection(goals: List<GoalRow>, jars: List<JarState>, onGoal: (Long) -> U
     val type = LocalPixelType.current
     Column(verticalArrangement = Arrangement.spacedBy(m.unit * 2)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PixelText("MỤC TIÊU", style = type.bodyBold, color = Pal.GoldDeep, modifier = Modifier.weight(1f))
+            PixelText("MỤC TIÊU", style = type.bodyBold, color = Pal.AccentDeep, modifier = Modifier.weight(1f))
             PixelTextButton("+ Mục tiêu", onClick = onNew, look = ButtonLook.Plain)
         }
         if (goals.isEmpty()) PixelText("Đặt một mục tiêu để dành, vd 'Laptop 20tr'.", style = type.caption, color = Pal.InkSoft)

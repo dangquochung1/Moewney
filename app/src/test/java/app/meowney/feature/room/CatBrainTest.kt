@@ -87,12 +87,13 @@ class CatBrainTest {
         assertThat(awake.cat.anim).isEqualTo("meow_sit")
     }
 
-    @Test fun awakeItIsLazyHoldsPosesStillAndWalksRarely() {
+    @Test fun awakeItWalksEvery20To45Seconds() {
         val allowed = setOf("sit", "lie", "rest", "sad", "wash_sit", "yawn_sit", "meow_sit", "wash_lie", "yawn_lie", "walk_left", "walk_right")
         for (seed in 1..20) {
             val sim = Sim(Cat(5, Random(seed)), hour = 15)
             var changes = 0
             var walks = 0
+            var firstWalkAt = -1L
             var last = ""
             var lastWalked = 0f
             var lastPose: Pair<String, Int?>? = null
@@ -101,7 +102,10 @@ class CatBrainTest {
                 val shown = c.anim + c.poseFrame
                 if (shown != last) {
                     changes++
-                    if (c.anim.startsWith("walk_")) walks++
+                    if (c.anim.startsWith("walk_")) {
+                        walks++
+                        if (firstWalkAt < 0) firstWalkAt = sim.now
+                    }
                     last = shown
                 }
                 // the ground only moves while walking
@@ -115,10 +119,24 @@ class CatBrainTest {
                 }
             }
             assertThat(lastPose).isNotNull()
-            assertThat(walks).isAtMost(4)
-            // 20–40 s per pose: a few dozen changes in 10 minutes, not hundreds
-            assertThat(changes).isAtMost(60)
+            // the first walk comes a few seconds after the stage opens
+            assertThat(firstWalkAt).isAtLeast(1L)
+            assertThat(firstWalkAt).isAtMost(10_000L)
+            // one walk every 20–45 s (a wash may finish first): about 13–30 in 10 minutes
+            assertThat(walks).isAtLeast(10)
+            assertThat(walks).isAtMost(32)
+            // still calm: poses are held, not hundreds of changes
+            assertThat(changes).isAtMost(150)
         }
+    }
+
+    @Test fun aTapKeepsItFromWalkingOffStraightAway() {
+        val sim = Sim(Cat(5, Random(3)), hour = 15)
+        sim.run(2_000)
+        assertThat(sim.cat.poke()).isTrue()
+        var walked = false
+        sim.run(9_000) { if (it.anim.startsWith("walk_")) walked = true }
+        assertThat(walked).isFalse()
     }
 
     @Test fun napHoursEndWithAYawn() {

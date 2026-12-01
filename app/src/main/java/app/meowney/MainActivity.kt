@@ -5,6 +5,7 @@ import android.graphics.Typeface
 import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -12,7 +13,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
@@ -60,9 +60,10 @@ import app.meowney.feature.habit.PomodoroViewModel
 import app.meowney.widget.OPEN_POMODORO
 import app.meowney.widget.EXTRA_HABIT
 import app.meowney.core.sprite.SpriteAtlas
-import app.meowney.core.ui.LocalIcons
 import app.meowney.core.ui.MeowneyTheme
 import app.meowney.core.ui.Pal
+import app.meowney.core.ui.SeasonLook
+import app.meowney.core.ui.ThemeSeason
 import app.meowney.core.ui.PixelText
 import app.meowney.core.ui.vmFactory
 import app.meowney.feature.entry.BorrowDialog
@@ -108,10 +109,14 @@ import app.meowney.core.data.Settings
 import app.meowney.core.data.todaySnapshot
 import app.meowney.core.format.formatVnd
 import app.meowney.core.ui.Zoom
+import app.meowney.core.ui.BarBody
 import app.meowney.core.ui.BottomBar
+import app.meowney.core.ui.LocalBarSpace
 import app.meowney.core.ui.MainTab
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -132,7 +137,6 @@ import java.time.LocalDate
 /** Everything the screens need from assets/, loaded once. */
 class GameAssets(
     val sprites: SpriteAtlas,
-    val icons: ImageBitmap,
     val pixelTypeface: Typeface,
     val onboarded: Boolean,
     /** Null = no intro (onboarding shows instead). */
@@ -154,7 +158,7 @@ class IntroPlan(val full: Boolean, val catColor: Int, val greeting: String?)
 @Serializable data class ReportRoute(val yyyymm: Int = -1, val tab: Int = 0)
 @Serializable object HabitsRoute
 @Serializable data class HabitRoute(val id: Long)
-@Serializable data class HabitEditRoute(val id: Long = -1)
+@Serializable data class HabitEditRoute(val id: Long = -1, val preset: String? = null)
 @Serializable data class PomodoroRoute(val habitId: Long = -1)
 @Serializable data class CalendarRoute(val day: Long = Long.MIN_VALUE)
 @Serializable data class EventEditRoute(val id: Long = -1, val day: Long = Long.MIN_VALUE, val minute: Int = -1)
@@ -183,6 +187,7 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         container.notesLock.onAppShown()
+        SeasonLook.refresh()
         lifecycleScope.launch { container.settings.markOpen(LocalDate.now().toEpochDay()) }
     }
 
@@ -200,7 +205,11 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // pale seasonal pages everywhere: dark bar icons (a night sky switches them while it shows)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+        )
         splash.setKeepOnScreenCondition { loaded == null }
         val c = container
         if (savedInstanceState == null) {
@@ -211,6 +220,8 @@ class MainActivity : FragmentActivity() {
         lifecycleScope.launch {
             loaded = withContext(Dispatchers.IO) {
                 val settings = c.settings.now()
+                // the first frame already wears the right season (the splash still covers it)
+                SeasonLook.sync(ThemeSeason.parse(settings.themeSeason))
                 c.sfx.enabled = settings.soundOn
                 c.purr.enabled = settings.soundOn
                 c.music.enabled = settings.musicOn
@@ -224,16 +235,13 @@ class MainActivity : FragmentActivity() {
                 runCatching { c.notes.purge() }
                 CalendarReminder.schedule(this@MainActivity)
                 PomodoroTimer.catchUp(this@MainActivity)
-                // the home sky and planets, so the first frame has them
+                // the planets, so the first frame has them (the sky is drawn, not loaded)
                 with(c.skies) {
-                    sky(app.meowney.core.ui.SkyLibrary.HOME_DAY)
-                    sky(app.meowney.core.ui.SkyLibrary.HOME_NIGHT)
                     planet("earth")
                     planet("moon")
                 }
                 GameAssets(
                     sprites = c.sprites,
-                    icons = c.icons,
                     pixelTypeface = c.typeface,
                     onboarded = settings.onboarded,
                     intro = introPlan(c, settings, fromWidget = openRequest != null),
@@ -244,13 +252,11 @@ class MainActivity : FragmentActivity() {
         setContent {
             val game = loaded ?: return@setContent
             MeowneyTheme(game.sprites) {
-                CompositionLocalProvider(LocalIcons provides game.icons) {
-                    Box(Modifier.fillMaxSize()) {
-                        App(game, c, openRequest, openHabit) { openRequest = null }
-                        var intro by remember { mutableStateOf(game.intro) }
-                        intro?.let { plan ->
-                            WakeIntro(plan.full, plan.catColor, plan.greeting, onDone = { intro = null })
-                        }
+                Box(Modifier.fillMaxSize()) {
+                    App(game, c, openRequest, openHabit) { openRequest = null }
+                    var intro by remember { mutableStateOf(game.intro) }
+                    intro?.let { plan ->
+                        WakeIntro(plan.full, plan.catColor, plan.greeting, onDone = { intro = null })
                     }
                 }
             }
@@ -274,6 +280,13 @@ private suspend fun introPlan(c: AppContainer, settings: Settings, fromWidget: B
 private fun App(game: GameAssets, c: AppContainer, openRequest: String?, openHabit: Long, onOpened: () -> Unit) {
     val nav = rememberNavController()
     val back: () -> Unit = { nav.popBackStack() }
+    // a new quarter can start while the app stays open
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000)
+            SeasonLook.refresh()
+        }
+    }
     // one home model for the whole activity: home uses it, the bottom bar reads its badges
     val homeVm: HomeViewModel = viewModel(factory = vmFactory { HomeViewModel(c) })
     val homeState by homeVm.state.collectAsState()
@@ -292,11 +305,21 @@ private fun App(game: GameAssets, c: AppContainer, openRequest: String?, openHab
             MainTab.Habits -> HabitsRoute
             MainTab.Calendar -> CalendarRoute()
             MainTab.Notes -> NotesRoute()
-            else -> GiftRoute()
+            MainTab.Home -> return
         }
         nav.navigate(route) {
             popUpTo<HomeRoute>()
             launchSingleTop = true
+        }
+    }
+
+    /** After a habit is deleted: straight back to the list (it is always under its detail and edit screens). */
+    fun toHabits() {
+        if (!nav.popBackStack<HabitsRoute>(inclusive = false)) {
+            nav.navigate(HabitsRoute) {
+                popUpTo<HomeRoute>()
+                launchSingleTop = true
+            }
         }
     }
     LaunchedEffect(openRequest) {
@@ -320,13 +343,12 @@ private fun App(game: GameAssets, c: AppContainer, openRequest: String?, openHab
             if (pending != null) nav.navigate(ReportRoute(pending.code())) { launchSingleTop = true }
         }
     }
-    Column(Modifier.fillMaxSize()) {
+    // the pages run under the bar (its cradle and corners show the page), the bar floats on top
+    Box(Modifier.fillMaxSize().background(Pal.Canvas)) {
+    CompositionLocalProvider(LocalBarSpace provides if (showBar) BarBody else 0.dp) {
     NavHost(
         nav,
-        modifier = Modifier
-            .weight(1f)
-            // the bar below already keeps clear of the system navigation
-            .then(if (showBar) Modifier.consumeWindowInsets(androidx.compose.foundation.layout.WindowInsets.navigationBars) else Modifier),
+        modifier = Modifier.fillMaxSize(),
         startDestination = if (game.onboarded) HomeRoute else OnboardingRoute,
         enterTransition = Zoom.enter,
         exitTransition = Zoom.exit,
@@ -420,10 +442,12 @@ private fun App(game: GameAssets, c: AppContainer, openRequest: String?, openHab
         }
         composable<HabitsRoute> {
             val vm: HabitsViewModel = viewModel(factory = vmFactory { HabitsViewModel(c) })
+            val pomodoro: PomodoroViewModel = viewModel(factory = vmFactory { PomodoroViewModel(c, -1) })
             HabitsScreen(
-                vm, onBack = back,
-                onNew = { nav.navigate(HabitEditRoute()) },
+                vm, pomodoro,
+                onNew = { nav.navigate(HabitEditRoute(preset = it)) },
                 onOpen = { nav.navigate(HabitRoute(it)) },
+                onEdit = { nav.navigate(HabitEditRoute(it)) },
                 onPomodoro = { nav.navigate(PomodoroRoute()) },
             )
         }
@@ -540,12 +564,12 @@ private fun App(game: GameAssets, c: AppContainer, openRequest: String?, openHab
         composable<HabitRoute> { entry ->
             val id = entry.toRoute<HabitRoute>().id
             val vm: HabitDetailViewModel = viewModel(factory = vmFactory { HabitDetailViewModel(c, id) })
-            HabitDetailScreen(vm, onBack = back, onEdit = { nav.navigate(HabitEditRoute(id)) })
+            HabitDetailScreen(vm, onBack = back, onEdit = { nav.navigate(HabitEditRoute(id)) }, onDeleted = ::toHabits)
         }
         composable<HabitEditRoute> { entry ->
-            val id = entry.toRoute<HabitEditRoute>().id
-            val vm: HabitEditViewModel = viewModel(factory = vmFactory { HabitEditViewModel(c, id) })
-            HabitEditScreen(vm, onBack = back, onDone = { nav.popBackStack() })
+            val route = entry.toRoute<HabitEditRoute>()
+            val vm: HabitEditViewModel = viewModel(factory = vmFactory { HabitEditViewModel(c, route.id, route.preset) })
+            HabitEditScreen(vm, onBack = back, onDone = { nav.popBackStack() }, onDeleted = ::toHabits)
         }
         composable<ReportRoute> { entry ->
             val route = entry.toRoute<ReportRoute>()
@@ -582,6 +606,7 @@ private fun App(game: GameAssets, c: AppContainer, openRequest: String?, openHab
             val vm: SettingsViewModel = viewModel(factory = vmFactory { SettingsViewModel(c, ctx) })
             SettingsScreen(
                 vm, onBack = back,
+                onGift = { nav.navigate(GiftRoute(it)) },
                 onXiaomi = { nav.navigate(XiaomiRoute) },
                 onCredits = { nav.navigate(CreditsRoute) },
                 onUiKit = { nav.navigate(UiKitRoute) },
@@ -591,7 +616,10 @@ private fun App(game: GameAssets, c: AppContainer, openRequest: String?, openHab
         composable<CreditsRoute> { CreditsScreen(onBack = back) }
         composable<UiKitRoute> { UiKitScreen(onBack = back) }
     }
-    if (showBar) BottomBar(tab!!, badges(homeState), onSelect = ::go)
+    }
+    if (showBar) {
+        BottomBar(tab!!, badges(homeState), homeState.catColor.takeIf { homeState.ready }, onSelect = ::go, Modifier.align(Alignment.BottomCenter))
+    }
     }
 }
 
@@ -604,12 +632,11 @@ private fun mainTab(entry: androidx.navigation.NavBackStackEntry): MainTab? {
         d.hasRoute(HabitsRoute::class) -> MainTab.Habits
         d.hasRoute(CalendarRoute::class) -> MainTab.Calendar
         d.hasRoute(NotesRoute::class) -> MainTab.Notes
-        d.hasRoute(GiftRoute::class) -> MainTab.Gift
         else -> null
     }
 }
 
-/** Little marks on the bar: unpaid bills, habits left, things on the calendar, no diary yet, a spin waiting. */
+/** Little marks on the bar: unpaid bills, habits left, things on the calendar, no diary yet (the spin dot is on Home's gift button). */
 private fun badges(s: app.meowney.feature.room.HomeState): Map<MainTab, String> = buildMap {
     if (!s.ready) return@buildMap
     if (s.billsDue.isNotEmpty()) put(MainTab.Money, "!")
@@ -619,5 +646,4 @@ private fun badges(s: app.meowney.feature.room.HomeState): Map<MainTab, String> 
     val cal = s.calendarCount(now)
     if (cal > 0) put(MainTab.Calendar, if (cal > 9) "9" else "$cal")
     if (!s.diaryWritten) put(MainTab.Notes, "!")
-    if (s.spinReady) put(MainTab.Gift, "•")
 }

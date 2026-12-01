@@ -20,33 +20,51 @@ import app.meowney.core.sprite.SpriteAtlas
 import kotlin.math.roundToInt
 
 /**
- * Cream page, white cards, green and gold as the two brand hues, red only for warnings.
- * Each hue has three tones: Deep for text, the plain name for fills, Tint for backgrounds.
+ * White cards on a pale page that changes with the season ([SeasonLook]): the page tones and
+ * the accent (main buttons, the chosen chip, tab or day) follow it. Gold stays for coins and
+ * rewards, green for done and income, red only for warnings. Each hue has three tones: Deep
+ * for text, the plain name for fills, Tint for backgrounds.
  */
 object Pal {
-    val Night = Color(0xFF2F2929)      // outside the room walls (tile w12)
-    val Canvas = Color(0xFFF7F3EA)     // page background
+    private val season: SeasonPalette get() = SeasonLook.palette
+
+    val Night = Color(0xFF2F2929)      // the dark behind the wake-up intro
+    val Canvas: Color get() = season.canvas // page background
     val Card = Color(0xFFFFFFFF)
-    val Well = Color(0xFFEFE8DA)       // text fields, tab tracks, disabled fills
-    val Line = Color(0xFFE3D9C6)       // hairlines, plain-button borders, progress tracks
-    val Shadow = Color(0x592A2027)     // card shadow
+    val Well: Color get() = season.well // text fields, tab tracks, disabled fills
+    val Line: Color get() = season.line // hairlines, plain-button borders, progress tracks
+    val Shadow = Color(0x40335C8C)     // card shadow: a cool, soft blue
 
-    val Ink = Color(0xFF2A2027)
-    val InkSoft = Color(0xFF6B5446)
-    val InkFaint = Color(0xFFA39483)   // placeholders, disabled labels
+    // one cool ink for every season: reads on all the pastel pages
+    val Ink = Color(0xFF263043)
+    val InkSoft = Color(0xFF5D6779)
+    val InkFaint = Color(0xFF9BA3B2)   // placeholders, disabled labels
 
-    val Gold = Color(0xFFF2C14E)       // primary buttons, selected tabs, coins
+    // the season's accent: main buttons, the chosen chip, tab or day, emphasis
+    val Accent: Color get() = season.accent
+    val AccentPressed: Color get() = season.accentPressed
+    val AccentLip: Color get() = season.accentLip // the darker edge under an accent button
+    val AccentDeep: Color get() = season.accentDeep // accent-coloured text (5:1 on white)
+    val AccentTint: Color get() = season.accentTint
+    val OnPrimary = Ink                // text on an accent fill (all four accents are light)
+
+    // gold stays gold: coins, rewards, chests, the gold trophy
+    val Gold = Color(0xFFF2C14E)
     val GoldPressed = Color(0xFFE3B03C)
-    val GoldLip = Color(0xFFC89A2C)    // the darker edge under a gold button
+    val GoldLip = Color(0xFFC89A2C)
     val GoldDeep = Color(0xFF8A5F00)   // gold-coloured text (5:1 on white)
     val GoldTint = Color(0xFFFFF4D6)
-    val OnPrimary = Ink                // text on a gold fill
+
+    /** The expense series in money charts: fixed, so it does not change with the season. */
+    val Expense = Color(0xFFF2C14E)
 
     val Green = Color(0xFF4CAF50)      // progress, ticked boxes
     val GreenDeep = Color(0xFF2E7D32)  // green text: income, "done"
     val GreenTint = Color(0xFFE8F5E9)  // icon tiles
 
     val Red = Color(0xFFC62828)        // warnings and delete only
+    val RedPressed = Color(0xFFAD2222)
+    val RedLip = Color(0xFF8E1B1B)     // the darker edge under a red button
     val RedTint = Color(0xFFFDECEA)
 
     val Sky = Color(0xFF6FA8DC)
@@ -62,12 +80,11 @@ object Pal {
     val Paper = Color(0xFFEAD7B0)
 
     // Role names the 1.1 screens use, pointing at the colours above.
-    val Primary = Gold                 // main buttons
-    val Selected = Gold                // a chosen chip, tab or day
+    val Primary: Color get() = Accent  // main buttons
+    val Selected: Color get() = Accent // a chosen chip, tab or day
     val Mint = Green                   // ticks, progress
-    val Accent = Gold                  // emphasis as a fill: today, badges
-    val AccentText = GoldDeep          // emphasis in text
-    val Track = Line                   // the empty part of bars, faded cells
+    val AccentText: Color get() = AccentDeep // emphasis in text
+    val Track: Color get() = Line      // the empty part of bars, faded cells
 
     /** Chart series. A category keeps its slot from month to month; the last one is "Khác". */
     val Series = listOf(

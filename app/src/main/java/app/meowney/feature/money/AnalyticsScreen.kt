@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.meowney.core.ui.AppIconBadge
 import app.meowney.AppContainer
 import app.meowney.core.format.formatVnd
 import app.meowney.core.format.formatVndShort
@@ -48,7 +49,6 @@ import app.meowney.core.ui.PixelChip
 import app.meowney.core.ui.PixelPanel
 import app.meowney.core.ui.PixelText
 import app.meowney.core.ui.PixelTextButton
-import app.meowney.core.ui.RavenIcon
 import app.meowney.core.ui.SegmentedTabs
 import app.meowney.feature.entry.jarColor
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -153,12 +153,12 @@ fun AnalyticsTab(vm: AnalyticsViewModel, modifier: Modifier = Modifier) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.unit * 2)) {
                         Dot(Pal.Green)
                         PixelText("Thu", style = type.caption, color = Pal.InkSoft)
-                        Dot(Pal.Gold)
+                        Dot(Pal.Expense)
                         PixelText("Chi", style = type.caption, color = Pal.InkSoft)
                     }
                     val t = s.trend
                     if (t != null) {
-                        MonthBars(t, listOf(Pal.Green to { f -> f.income }, Pal.Gold to { f -> f.expense }))
+                        MonthBars(t, listOf(Pal.Green to { f -> f.income }, Pal.Expense to { f -> f.expense }))
                         Hairline()
                         Row {
                             PixelText(avgLabel(t), style = type.caption, color = Pal.InkSoft, modifier = Modifier.weight(1f))
@@ -194,7 +194,7 @@ fun AnalyticsTab(vm: AnalyticsViewModel, modifier: Modifier = Modifier) {
                     }
                     val t = s.categoryTrend
                     if (t != null) {
-                        MonthBars(t, listOf(Pal.Gold to { f -> f.expense }))
+                        MonthBars(t, listOf(Pal.Expense to { f -> f.expense }))
                         Hairline()
                         Row {
                             PixelText(avgLabel(t), style = type.caption, color = Pal.InkSoft, modifier = Modifier.weight(1f))
@@ -223,7 +223,7 @@ private fun avgLabel(t: Trend) = if (t.activeMonths <= 1) "Mới có 1 tháng s�
 
 @Composable
 private fun Label(text: String, modifier: Modifier = Modifier) {
-    PixelText(text, style = LocalPixelType.current.caption.copy(fontWeight = LocalPixelType.current.bodyBold.fontWeight), color = Pal.GoldDeep, modifier = modifier)
+    PixelText(text, style = LocalPixelType.current.caption.copy(fontWeight = LocalPixelType.current.bodyBold.fontWeight), color = Pal.AccentDeep, modifier = modifier)
 }
 
 @Composable
@@ -246,7 +246,7 @@ private fun RangePicker(range: Int, onPick: (Int) -> Unit) {
             val on = n == range
             Box(
                 Modifier
-                    .then(if (on) Modifier.background(Pal.Gold, RoundedCornerShape(50)) else Modifier)
+                    .then(if (on) Modifier.background(Pal.Accent, RoundedCornerShape(50)) else Modifier)
                     .clickable { onPick(n) }
                     .padding(horizontal = m.unit * 4, vertical = m.unit * 2),
             ) {
@@ -325,7 +325,7 @@ private fun ShareRow(s: Share) {
     val type = LocalPixelType.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.unit * 3)) {
         Dot(shareColor(s))
-        if (s.icon >= 0) RavenIcon(s.icon, scale = (m.ui - 2).coerceAtLeast(2))
+        if (s.icon >= 0) AppIconBadge(s.icon, size = 28.dp)
         Column(Modifier.weight(1f)) {
             PixelText(s.label, style = type.body, maxLines = 1)
             val change = s.change

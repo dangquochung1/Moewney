@@ -5,6 +5,7 @@ import app.meowney.core.game.MoodEngine
 import app.meowney.core.game.SeasonEngine
 import app.meowney.core.money.JarCode
 import app.meowney.core.notify.NudgeEngine
+import app.meowney.core.ui.ThemeSeason
 import app.meowney.feature.room.Mood
 import app.meowney.feature.room.QuickTemplate
 import app.meowney.feature.room.RoomLook
@@ -30,6 +31,8 @@ data class TodaySnapshot(
     val look: RoomLook,
     /** One-tap expenses for the wide widget. */
     val templates: List<QuickTemplate>,
+    /** The season pinned with the palette button; null = the widget follows the month. */
+    val themeSeason: ThemeSeason? = null,
 )
 
 /** Re-reads the snapshot whenever money, to-dos, the wardrobe, quick buttons or settings change. */
@@ -49,7 +52,7 @@ fun catScene(overdue: Int, daysAway: Int, mood: Mood): CatScene = when {
 
 suspend fun todaySnapshot(c: AppContainer, today: LocalDate = LocalDate.now()): TodaySnapshot {
     val settings = c.settings.now()
-    if (!settings.onboarded) return TodaySnapshot(false, settings.catColor, CatScene.CALM, RoomLook(), emptyList())
+    if (!settings.onboarded) return TodaySnapshot(false, settings.catColor, CatScene.CALM, RoomLook(), emptyList(), ThemeSeason.parse(settings.themeSeason))
     val jars = c.money.jarStates.first()
     val logged = c.money.countOn(today).first() > 0
     val mood = MoodEngine.mood(jars.any { it.code != JarCode.UNALLOC && it.balance < 0 }, c.money.loansNow().isNotEmpty(), logged)
@@ -66,5 +69,6 @@ suspend fun todaySnapshot(c: AppContainer, today: LocalDate = LocalDate.now()): 
         scene = catScene(overdue, daysAway, mood),
         look = c.game.state.first().look(SeasonEngine.seasonOn(today)),
         templates = (pinned + frequent).take(3),
+        themeSeason = ThemeSeason.parse(settings.themeSeason),
     )
 }

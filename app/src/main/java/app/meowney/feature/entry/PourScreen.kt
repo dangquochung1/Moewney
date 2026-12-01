@@ -171,7 +171,7 @@ fun PourScreen(vm: PourViewModel, typeface: Typeface, onBack: () -> Unit, onDone
                 }
             }
             if (s.loans.isNotEmpty()) {
-                PixelText("Trả nợ giữa các lọ trước:", style = type.bodyBold, color = Pal.GoldDeep)
+                PixelText("Trả nợ giữa các lọ trước:", style = type.bodyBold, color = Pal.AccentDeep)
                 for (l in s.loans) {
                     PixelText(
                         "• ${s.jarNames[l.borrowerJarId]} trả ${s.jarNames[l.lenderJarId]} tới ${formatVndShort(l.amount)}",

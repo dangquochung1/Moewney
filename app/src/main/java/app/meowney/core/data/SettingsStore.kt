@@ -1,5 +1,7 @@
 package app.meowney.core.data
 
+import app.meowney.core.ui.SeasonLook
+import app.meowney.core.ui.ThemeSeason
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -44,6 +46,8 @@ data class Settings(
     val lastOpenDay: Long? = null,
     /** The calendar view used last: DAY, WEEK or MONTH (Day the first time). */
     val calendarView: String = "DAY",
+    /** A season pinned with the palette button ("SPRING", …); null = the look follows the month. */
+    val themeSeason: String? = null,
 )
 
 val Context.settingsDataStore by preferencesDataStore(name = "settings")
@@ -67,6 +71,7 @@ class SettingsStore(private val context: Context) {
         val mutedTones = stringSetPreferencesKey("muted_tones")
         val lastOpenDay = longPreferencesKey("last_open_day")
         val calendarView = stringPreferencesKey("calendar_view")
+        val themeSeason = stringPreferencesKey("theme_season")
         val pomoFocus = intPreferencesKey("pomo_focus")
         val pomoShort = intPreferencesKey("pomo_short")
         val pomoLong = intPreferencesKey("pomo_long")
@@ -156,6 +161,17 @@ class SettingsStore(private val context: Context) {
         context.settingsDataStore.edit { it[K.calendarView] = view }
     }
 
+    /** Pins the app's look to a season ("SPRING", …), or null to follow the month again. Prefer [pinSeason]. */
+    suspend fun setThemeSeason(name: String?) {
+        context.settingsDataStore.edit { if (name == null) it.remove(K.themeSeason) else it[K.themeSeason] = name }
+    }
+
+    /** Dresses the app in [season] now (null = follow the month) and remembers it. Call on the main thread. */
+    suspend fun pinSeason(season: ThemeSeason?) {
+        SeasonLook.sync(season)
+        setThemeSeason(season?.name)
+    }
+
     suspend fun markIntro(day: Long) {
         context.settingsDataStore.edit { it[K.lastIntroDay] = day }
     }
@@ -178,5 +194,6 @@ class SettingsStore(private val context: Context) {
         mutedTones = this[K.mutedTones] ?: emptySet(),
         lastOpenDay = this[K.lastOpenDay],
         calendarView = this[K.calendarView] ?: "DAY",
+        themeSeason = this[K.themeSeason],
     )
 }

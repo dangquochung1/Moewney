@@ -167,7 +167,7 @@ fun OnboardingScreen(vm: OnboardingViewModel, typeface: Typeface, onFinished: ()
                     PixelTextButton("+ Thêm ví", onClick = {
                         vm.update { it.copy(wallets = it.wallets + WalletDraft("Ví ${it.wallets.size + 1}", "EWALLET", 0)) }
                     }, look = ButtonLook.Plain)
-                    PixelText("Tổng: ${formatVnd(s.total)}", style = type.title, color = Pal.GoldDeep)
+                    PixelText("Tổng: ${formatVnd(s.total)}", style = type.title, color = Pal.AccentDeep)
                 }
                 2 -> {
                     for (code in JarCode.entries.filter { it != JarCode.UNALLOC }) {
@@ -186,7 +186,7 @@ fun OnboardingScreen(vm: OnboardingViewModel, typeface: Typeface, onFinished: ()
                     )
                 }
                 3 -> {
-                    PixelText("Rót ${formatVnd(s.total)} vào lọ", style = type.title, color = Pal.GoldDeep)
+                    PixelText("Rót ${formatVnd(s.total)} vào lọ", style = type.title, color = Pal.AccentDeep)
                     PourEditor(
                         amount = s.total,
                         jars = JarCode.entries.map { PourJar(it, s.names[it] ?: it.name) },

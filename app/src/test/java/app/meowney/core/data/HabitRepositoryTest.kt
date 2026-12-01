@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.meowney.core.db.GoalEntity
 import app.meowney.core.db.HabitEntity
 import app.meowney.core.db.MeowneyDb
+import app.meowney.core.game.RewardRules
 import app.meowney.core.money.JarCode
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
@@ -143,6 +144,61 @@ class HabitRepositoryTest {
         assertThat(h.streak).isEqualTo(0)
         assertThat(h.bestStreak).isEqualTo(7)
         assertThat(h.tickets).isEqualTo(0)
+    }
+
+    @Test fun deleteRemovesTheHabitAndItsDaysButKeepsCoinsAndMoney() = runBlocking {
+        val ltss = jar(JarCode.LTSS)
+        val goal = money.saveGoal(GoalEntity(name = "Laptop", jarId = ltss, target = 1_000_000, createdDay = today.toEpochDay()))
+        val play = jar(JarCode.PLAY)
+        val gym = habit("Tập thể dục", "CHECK") { copy(moneyAmount = 30_000, moneyFromJarId = play, moneyToGoalId = goal) }
+        habits.toggle(gym)
+        val earned = coins()
+        assertThat(earned).isGreaterThan(0)
+
+        assertThat(habits.delete(gym)).isTrue()
+        assertThat(habits.habitNow(gym)).isNull()
+        assertThat(db.habits().logsBetween(gym, 0, Long.MAX_VALUE)).isEmpty()
+        assertThat(habits.habits.first()).isEmpty()
+        // what was earned and moved stays
+        assertThat(coins()).isEqualTo(earned)
+        assertThat(money.goals.first().first { it.id == goal }.saved).isEqualTo(30_000)
+        assertBalanced()
+        // a second delete finds nothing
+        assertThat(habits.delete(gym)).isFalse()
+    }
+
+    @Test fun tapsOnADeletedOrArchivedHabitDoNothing() = runBlocking {
+        val gone = habit("Đọc sách", "CHECK")
+        val shelved = habit("Uống nước", "COUNT", target = 3)
+        habits.delete(gone)
+        db.habits().updateHabit(habits.habitNow(shelved)!!.copy(archived = true))
+        val before = coins()
+        for (id in listOf(gone, shelved)) {
+            assertThat(habits.toggle(id)).isEqualTo(HabitResult())
+            assertThat(habits.complete(id)).isEqualTo(HabitResult())
+            assertThat(habits.count(id, delta = 5)).isEqualTo(HabitResult())
+            assertThat(habits.addMinutes(id, 30)).isEqualTo(HabitResult())
+            habits.setFailed(id, true)
+        }
+        assertThat(coins()).isEqualTo(before)
+        assertThat(db.habits().log(shelved, today.toEpochDay())).isNull()
+    }
+
+    @Test fun aFocusBlockForADeletedHabitStillCounts() = runBlocking {
+        val read = habit("Đọc sách", "TIMER", target = 45)
+        habits.delete(read)
+        val before = coins()
+        // a Pomodoro that was running for the habit ends after it is gone: no foreign-key crash
+        val got = habits.recordFocus(read, System.currentTimeMillis(), minutes = 25, completed = true, day = today)
+        assertThat(got).isEqualTo(RewardRules.FOCUS_SESSION)
+        assertThat(coins()).isEqualTo(before + RewardRules.FOCUS_SESSION)
+        assertThat(db.habits().focusMinutesOn(today.toEpochDay()).first()).isEqualTo(25)
+    }
+
+    @Test fun aFocusBlockAddsMinutesToALiveTimerHabit() = runBlocking {
+        val read = habit("Đọc sách", "TIMER", target = 45)
+        habits.recordFocus(read, System.currentTimeMillis(), minutes = 25, completed = true, day = today)
+        assertThat(habits.today(today).first().single { it.habit.id == read }.value).isEqualTo(25)
     }
 
     @Test fun weeklyHabitHidesWhenTheWeekIsDone() = runBlocking {

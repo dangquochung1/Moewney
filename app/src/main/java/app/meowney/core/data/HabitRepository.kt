@@ -2,6 +2,7 @@ package app.meowney.core.data
 
 import androidx.room.withTransaction
 import app.meowney.core.db.CoinEntryEntity
+import app.meowney.core.db.FocusSessionEntity
 import app.meowney.core.db.HabitEntity
 import app.meowney.core.db.HabitLogEntity
 import app.meowney.core.db.MeowneyDb
@@ -75,20 +76,43 @@ class HabitRepository(private val db: MeowneyDb, private val money: MoneyReposit
             h.id.also { dao.updateHabit(h) }
         }
 
-    suspend fun archive(id: Long) = dao.habit(id)?.let { dao.updateHabit(it.copy(archived = true)) }
+    /**
+     * Deletes the habit for good, with its days (the logs cascade). Coins already earned and
+     * money already moved stay, so the jars still add up. False if it was already gone.
+     */
+    suspend fun delete(id: Long): Boolean = db.withTransaction { dao.deleteHabit(id) > 0 }
+
+    /** A habit that can still be ticked: not deleted, not archived (an old notification may point at either). */
+    private suspend fun live(id: Long) = dao.habit(id)?.takeIf { !it.archived }
+
+    /**
+     * One Pomodoro focus block: the session row, coins when it was finished, and its minutes for
+     * [habitId]. A habit deleted meanwhile is left out instead of breaking the foreign key.
+     */
+    suspend fun recordFocus(habitId: Long?, start: Long, minutes: Int, completed: Boolean, day: LocalDate): Int = db.withTransaction {
+        val hid = habitId?.takeIf { dao.habit(it) != null }
+        val id = dao.insertFocus(FocusSessionEntity(habitId = hid, startedAt = start, focusMinutes = minutes, completed = completed, day = day.toEpochDay()))
+        var coins = 0
+        if (completed) {
+            coinsDao.insertCoins(listOf(CoinEntryEntity(delta = RewardRules.FOCUS_SESSION, reason = RewardRules.R_FOCUS, refId = id, day = day.toEpochDay())))
+            coins += RewardRules.FOCUS_SESSION
+        }
+        if (hid != null) coins += addMinutes(hid, minutes, day).coins
+        coins
+    }
 
     // ------------------------------------------------------------------ today's taps
 
     /** Có/không: toggles done. */
     suspend fun toggle(habitId: Long, today: LocalDate = LocalDate.now()): HabitResult = db.withTransaction {
-        val h = dao.habit(habitId) ?: return@withTransaction HabitResult()
+        val h = live(habitId) ?: return@withTransaction HabitResult()
         val log = logOf(h, today)
         if (log.status == "DONE") undone(h, log.copy(value = 0), today) else done(h, log.copy(value = maxOf(1, h.target)), today)
     }
 
     /** Marks a habit done if it is not yet (a notification's "Xong": never undoes). */
     suspend fun complete(habitId: Long, today: LocalDate = LocalDate.now()): HabitResult = db.withTransaction {
-        val h = dao.habit(habitId) ?: return@withTransaction HabitResult()
+        val h = live(habitId) ?: return@withTransaction HabitResult()
         val log = logOf(h, today)
         if (log.status == "DONE") HabitResult() else done(h, log.copy(value = maxOf(log.value, h.target)), today)
     }
@@ -98,14 +122,14 @@ class HabitRepository(private val db: MeowneyDb, private val money: MoneyReposit
 
     /** Đếm số lượng: +[delta] (may be negative) or exactly [value]. */
     suspend fun count(habitId: Long, delta: Int = 1, value: Int? = null, today: LocalDate = LocalDate.now()): HabitResult = db.withTransaction {
-        val h = dao.habit(habitId) ?: return@withTransaction HabitResult()
+        val h = live(habitId) ?: return@withTransaction HabitResult()
         val log = logOf(h, today)
         setValue(h, log, (value ?: (log.value + delta)).coerceAtLeast(0), today)
     }
 
     /** Hẹn giờ: focused minutes from a Pomodoro block. */
     suspend fun addMinutes(habitId: Long, minutes: Int, day: LocalDate = LocalDate.now()): HabitResult = db.withTransaction {
-        val h = dao.habit(habitId) ?: return@withTransaction HabitResult()
+        val h = live(habitId) ?: return@withTransaction HabitResult()
         if (day != LocalDate.now()) return@withTransaction HabitResult()
         val log = logOf(h, day)
         setValue(h, log, log.value + minutes, day)
@@ -113,7 +137,7 @@ class HabitRepository(private val db: MeowneyDb, private val money: MoneyReposit
 
     /** Bỏ thói quen: "Lỡ rồi" (or take it back). */
     suspend fun setFailed(habitId: Long, failed: Boolean, today: LocalDate = LocalDate.now()) = db.withTransaction {
-        val h = dao.habit(habitId) ?: return@withTransaction
+        val h = live(habitId) ?: return@withTransaction
         val log = logOf(h, today)
         dao.updateLog(log.copy(status = if (failed) "FAILED" else "OPEN"))
         if (failed) dao.deleteCoinsOn(RewardRules.R_HABITS_ALL, today.toEpochDay())

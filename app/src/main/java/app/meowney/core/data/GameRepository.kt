@@ -304,14 +304,7 @@ class GameRepository(
         // "Giữ trong hạn mức" went away with the daily allowance: an unfinished month is suggested again
         val stale = kept != null && kept.doneDay == null && options(kept).any { it.kind == ChallengeEngine.WITHIN_DAYS }
         if (kept != null && !stale) return kept
-        val inputs = ChallengeInputs(
-            daysInMonth = month.lengthOfMonth(),
-            habits = habits.habitsNow().map { it.id to it.name },
-            usesDiary = dao.coinCount("diary") > 0,
-            usesTodos = dao.todosDone() > 0,
-            usesFocus = dao.focusMinutes() > 0,
-        )
-        val fresh = json.encodeToString(specs, ChallengeEngine.suggest(inputs, month))
+        val fresh = freshOptions(month)
         if (kept != null) {
             dao.updateChallenge(kept.copy(options = fresh, picked = null))
             return dao.challenge(code(month)) ?: kept
@@ -319,6 +312,35 @@ class GameRepository(
         val c = ChallengeEntity(code(month), fresh)
         dao.insertChallenge(c)
         return dao.challenge(code(month)) ?: c
+    }
+
+    /** New suggestions from what Sen uses now. */
+    private suspend fun freshOptions(month: YearMonth): String {
+        val inputs = ChallengeInputs(
+            daysInMonth = month.lengthOfMonth(),
+            habits = habits.habitsNow().map { it.id to it.name },
+            usesDiary = dao.coinCount("diary") > 0,
+            usesTodos = dao.todosDone() > 0,
+            usesFocus = dao.focusMinutes() > 0,
+        )
+        return json.encodeToString(specs, ChallengeEngine.suggest(inputs, month))
+    }
+
+    /** True when this month's unfinished challenge is about habit [habitId]: the picked one, or an offered one if none is picked. */
+    suspend fun usesHabit(habitId: Long, month: YearMonth = YearMonth.now()): Boolean {
+        val c = dao.challenge(code(month)) ?: return false
+        if (c.doneDay != null) return false
+        val opts = options(c)
+        fun about(s: ChallengeSpec) = s.kind == ChallengeEngine.HABIT_DAYS && s.ref == habitId
+        val picked = c.picked?.let { opts.getOrNull(it) }
+        return if (picked != null) about(picked) else opts.any(::about)
+    }
+
+    /** Habit [habitId] was deleted: an unfinished challenge about it is suggested again, with nothing picked. */
+    suspend fun forgetHabit(habitId: Long, month: YearMonth = YearMonth.now()) {
+        if (!usesHabit(habitId, month)) return
+        val c = dao.challenge(code(month)) ?: return
+        dao.updateChallenge(c.copy(options = freshOptions(month), picked = null))
     }
 
     suspend fun pickChallenge(month: YearMonth, index: Int) {

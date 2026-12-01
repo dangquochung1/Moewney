@@ -3,7 +3,6 @@ package app.meowney
 import android.app.Application
 import android.content.Context
 import android.graphics.Typeface
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.core.content.res.ResourcesCompat
 import app.meowney.core.sprite.SpriteAtlas
 import app.meowney.core.AppEvents
@@ -16,6 +15,9 @@ import app.meowney.core.notes.NoteImages
 import app.meowney.core.data.SettingsStore
 import app.meowney.core.db.MeowneyDb
 import app.meowney.core.sound.Sfx
+import app.meowney.core.ui.SeasonLook
+import app.meowney.core.ui.ThemeSeason
+import app.meowney.widget.WidgetClock
 import app.meowney.widget.updateWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +25,9 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Manual dependency injection: one of each, created on first use. */
@@ -53,7 +57,6 @@ class AppContainer(val context: Context) {
 
     // Art shared by the app and the home-screen widgets (which may run without the activity).
     val sprites: SpriteAtlas by lazy { SpriteAtlas.load(context.assets) }
-    val icons: ImageBitmap by lazy { SpriteAtlas.loadBitmap(context.assets, "icons/raven16.png") }
     val skies: app.meowney.core.ui.SkyLibrary by lazy { app.meowney.core.ui.SkyLibrary(context.assets) }
     val typeface: Typeface by lazy { ResourcesCompat.getFont(context, R.font.meowney_pixel_regular)!! }
 }
@@ -69,6 +72,13 @@ class MeowneyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // both widgets turn day/night (and nap) on the hour, not on their own 30-minute timers
+        runCatching { WidgetClock.schedule(this) }
+        // the season the app is dressed in follows the palette button (or the month)
+        appScope.launch(Dispatchers.Main) {
+            container.settings.flow.map { it.themeSeason }.distinctUntilChanged()
+                .collect { SeasonLook.sync(ThemeSeason.parse(it)) }
+        }
         appScope.launch {
             val m = container.money
             combine(m.jarStates, container.calendar.todos, m.templates, container.settings.flow, container.game.state) { a, b, c, d, e -> listOf(a, b, c, d, e) }

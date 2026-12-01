@@ -56,51 +56,55 @@ object DefaultData {
         JarSeed(JarCode.UNALLOC, "Chưa phân bổ", 0),
     )
 
-    /** name, raven16 cell, jar it is paid from */
+    /** name, icon id (AppIcons), jar it is paid from */
     data class CategorySeed(val name: String, val icon: Int, val jar: JarCode?)
 
     val expenseCategories = listOf(
-        CategorySeed("Ăn uống", Icons.FOOD, JarCode.NEC),
-        CategorySeed("Cà phê", Icons.DRINK, JarCode.PLAY),
-        CategorySeed("Đi lại", Icons.TRAVEL, JarCode.NEC),
-        CategorySeed("Nhà & hoá đơn", Icons.HOME, JarCode.NEC),
-        CategorySeed("Mua sắm", Icons.SHOP, JarCode.PLAY),
-        CategorySeed("Giải trí", Icons.FUN, JarCode.PLAY),
-        CategorySeed("Sức khoẻ", Icons.HEALTH, JarCode.NEC),
-        CategorySeed("Học tập", Icons.STUDY, JarCode.EDU),
-        CategorySeed("Quà & hiếu hỷ", Icons.GIFT, JarCode.GIVE),
-        CategorySeed("Từ thiện", Icons.CHARITY, JarCode.GIVE),
-        CategorySeed("Đầu tư", Icons.INVEST, JarCode.FFA),
-        CategorySeed("Khác", Icons.OTHER, JarCode.NEC),
+        CategorySeed("Ăn uống", SeedIcons.FOOD, JarCode.NEC),
+        CategorySeed("Cà phê", SeedIcons.DRINK, JarCode.PLAY),
+        CategorySeed("Đi lại", SeedIcons.TRAVEL, JarCode.NEC),
+        CategorySeed("Nhà & hoá đơn", SeedIcons.HOME, JarCode.NEC),
+        CategorySeed("Mua sắm", SeedIcons.SHOP, JarCode.PLAY),
+        CategorySeed("Giải trí", SeedIcons.FUN, JarCode.PLAY),
+        CategorySeed("Sức khoẻ", SeedIcons.HEALTH, JarCode.NEC),
+        CategorySeed("Học tập", SeedIcons.STUDY, JarCode.EDU),
+        CategorySeed("Quà & hiếu hỷ", SeedIcons.GIFT, JarCode.GIVE),
+        CategorySeed("Từ thiện", SeedIcons.CHARITY, JarCode.GIVE),
+        CategorySeed("Đầu tư", SeedIcons.INVEST, JarCode.FFA),
+        CategorySeed("Khác", SeedIcons.OTHER, JarCode.NEC),
     )
 
     val incomeCategories = listOf(
-        CategorySeed("Lương", Icons.SALARY, null),
-        CategorySeed("Thưởng", Icons.BONUS, null),
-        CategorySeed("Làm thêm", Icons.SIDE_JOB, null),
-        CategorySeed("Được cho", Icons.GIFT_IN, null),
-        CategorySeed("Bán đồ", Icons.SELL, null),
-        CategorySeed("Khác", Icons.OTHER, null),
+        CategorySeed("Lương", SeedIcons.SALARY, null),
+        CategorySeed("Thưởng", SeedIcons.BONUS, null),
+        CategorySeed("Làm thêm", SeedIcons.SIDE_JOB, null),
+        CategorySeed("Được cho", SeedIcons.GIFT_IN, null),
+        CategorySeed("Bán đồ", SeedIcons.SELL, null),
+        CategorySeed("Khác", SeedIcons.OTHER, null),
     )
 }
 
-/** Cells of assets/icons/raven16.png picked for the categories (16 per row). */
-object Icons {
-    const val FOOD = 466     // bowl of food
-    const val DRINK = 528    // cup
-    const val TRAVEL = 890   // running figure
-    const val HOME = 15      // roof
-    const val SHOP = 157     // money bag
-    const val FUN = 946      // music notes
-    const val HEALTH = 279   // red potion
-    const val STUDY = 100    // blue book
-    const val GIFT = 5       // chest
-    const val CHARITY = 674  // heart
-    const val INVEST = 159   // $
-    const val OTHER = 12     // ?
-    const val SALARY = 170   // gold coin
-    const val BONUS = 27     // star
-    const val SIDE_JOB = 126 // hammer
-    const val GIFT_IN = 660  // two hearts
-    const val SELL = 24      // cart
+/**
+ * Icons of the seeded categories: ids of [app.meowney.core.ui.AppIcons] (kept as numbers here
+ * so the database code does not reach into the UI). Older installs stored raven16 cells; those
+ * still show through AppIcons' look-alike table.
+ */
+object SeedIcons {
+    const val FOOD = 10_014     // Restaurant
+    const val DRINK = 10_101    // LocalCafe
+    const val TRAVEL = 10_102   // TwoWheeler
+    const val HOME = 10_103     // Home
+    const val SHOP = 10_104     // ShoppingBag
+    const val FUN = 10_105      // Celebration
+    const val HEALTH = 10_106   // MedicalServices
+    const val STUDY = 10_021    // School
+    const val GIFT = 10_107     // Redeem
+    const val CHARITY = 10_055  // VolunteerActivism
+    const val INVEST = 10_108   // TrendingUp
+    const val OTHER = 10_109    // Category
+    const val SALARY = 10_041   // Payments
+    const val BONUS = 10_064    // EmojiEvents
+    const val SIDE_JOB = 10_110 // Handyman
+    const val GIFT_IN = 10_111  // CardGiftcard
+    const val SELL = 10_112     // Sell
 }

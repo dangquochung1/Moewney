@@ -150,7 +150,7 @@ fun PomodoroScreen(vm: PomodoroViewModel, onBack: () -> Unit) {
                 Modifier.fillMaxWidth().height(m.unit * 90).clip(androidx.compose.foundation.shape.RoundedCornerShape(m.unit * 4)),
                 onCatTap = { cat.poke() },
             )
-            PixelText(PomodoroTimer.phaseLabel(s.phase) + if (paused) " · tạm dừng" else "", style = type.title, color = Pal.GoldDeep)
+            PixelText(PomodoroTimer.phaseLabel(s.phase) + if (paused) " · tạm dừng" else "", style = type.title, color = Pal.AccentDeep)
             val left = (s.remainingMs + 999) / 1000
             PixelText(
                 "%02d:%02d".format(left / 60, left % 60),
