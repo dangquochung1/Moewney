@@ -92,7 +92,7 @@ private fun LabelChips(labels: List<CalLabelEntity>, selected: Long?, onPick: (L
 }
 
 @Composable
-private fun Label(text: String) = PixelText(text.uppercase(), style = LocalPixelType.current.caption, color = Pal.GoldDeep)
+private fun Label(text: String) = PixelText(text.uppercase(), style = LocalPixelType.current.caption, color = Pal.AccentDeep)
 
 // ------------------------------------------------------------------ event
 
@@ -448,7 +448,7 @@ fun LabelsScreen(vm: LabelsViewModel, onBack: () -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(m.unit), verticalArrangement = Arrangement.spacedBy(m.unit)) {
                 for (cl in LABEL_COLORS) {
                     Canvas(Modifier.size(m.unit * 8).clickable { color = cl }) {
-                        drawRect(if (cl == color) Pal.Gold else Pal.WoodDark)
+                        drawRect(if (cl == color) Pal.Accent else Pal.WoodDark)
                         val u = m.ui.toFloat() * 2
                         drawRect(Color(cl), androidx.compose.ui.geometry.Offset(u, u), androidx.compose.ui.geometry.Size(size.width - 2 * u, size.height - 2 * u))
                     }

@@ -182,6 +182,44 @@ class GameRepositoryTest {
         assertThat(game.claimChallenge(month, today)).isEqualTo(0)
     }
 
+    private suspend fun readingHabit() =
+        db.habits().insertHabit(HabitEntity(name = "Đọc sách", type = "CHECK", icon = 1, createdDay = today.toEpochDay(), closedThrough = today.toEpochDay() - 1))
+
+    @Test fun deletingAHabitSuggestsAnUnfinishedChallengeAboutItAgain() = runBlocking<Unit> {
+        val month = YearMonth.from(today)
+        val read = readingHabit()
+        val view = game.challengeView(month, today)
+        val i = view.options.indexOfFirst { it.kind == ChallengeEngine.HABIT_DAYS && it.ref == read }
+        assertThat(i).isAtLeast(0)
+        // offered but not picked yet: already about the habit
+        assertThat(game.usesHabit(read, month)).isTrue()
+        game.pickChallenge(month, i)
+        assertThat(game.usesHabit(read, month)).isTrue()
+
+        db.habits().deleteHabit(read)
+        game.forgetHabit(read, month)
+        val after = game.challengeView(month, today)
+        assertThat(after.picked).isNull()
+        assertThat(after.options.none { it.ref == read }).isTrue()
+        assertThat(game.usesHabit(read, month)).isFalse()
+    }
+
+    @Test fun aFinishedChallengeIsLeftAloneWhenItsHabitGoes() = runBlocking<Unit> {
+        val month = YearMonth.from(today)
+        val read = readingHabit()
+        val view = game.challengeView(month, today)
+        game.pickChallenge(month, view.options.indexOfFirst { it.kind == ChallengeEngine.HABIT_DAYS && it.ref == read })
+        val code = GameRepository.code(month)
+        db.game().updateChallenge(db.game().challenge(code)!!.copy(doneDay = today.toEpochDay()))
+        assertThat(game.usesHabit(read, month)).isFalse()
+
+        db.habits().deleteHabit(read)
+        game.forgetHabit(read, month)
+        val kept = db.game().challenge(code)!!
+        assertThat(kept.picked).isNotNull()
+        assertThat(kept.doneDay).isEqualTo(today.toEpochDay())
+    }
+
     @Test fun roomThingsTurnIntoCoinsOnce() = runBlocking<Unit> {
         val day = today.toEpochDay()
         val dao = db.game()

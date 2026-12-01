@@ -1,5 +1,6 @@
 package app.meowney.feature.money
 
+import androidx.compose.ui.unit.dp
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -8,7 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import app.meowney.core.ui.IconChip
+import app.meowney.core.ui.AppIcons
+import app.meowney.core.ui.AppIconBadge
+import app.meowney.core.ui.BarClearance
 import app.meowney.core.ui.RoundIconButton
 import app.meowney.core.ui.SegmentedTabs
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -61,7 +64,6 @@ import app.meowney.core.ui.PixelScreen
 import app.meowney.core.ui.PixelText
 import app.meowney.core.ui.PixelTextButton
 import app.meowney.core.ui.PixelTextField
-import app.meowney.core.ui.RavenIcon
 import app.meowney.feature.entry.dayLabel
 import app.meowney.feature.entry.jarColor
 import app.meowney.feature.room.ToyArt
@@ -127,8 +129,11 @@ private fun TotalCard(wallets: List<WalletState>) {
     }
 }
 
-private const val TRANSFER_ICON = 9 // floppy with arrow: money moving between wallets
-private const val HABIT_MOVE_ICON = 11 // star: a habit's reward moving between jars
+/** Money moving between wallets. */
+private val TRANSFER_ICON = AppIcons.Transfer.id
+
+/** A habit's reward moving between jars. */
+private val HABIT_MOVE_ICON = AppIcons.Save.id
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -158,7 +163,7 @@ fun MoneyScreen(
     PixelScreen("Tiền", onBack = null, actions = {
         RoundIconButton(Icons.Filled.Add, "Ghi sổ", onAdd, primary = true)
     }) {
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(m.unit * 4), contentPadding = PaddingValues(bottom = m.unit * 6)) {
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(m.unit * 4), contentPadding = PaddingValues(bottom = m.unit * 6 + BarClearance)) {
             if (!s.loaded) return@LazyColumn
             item { TotalCard(s.wallets) }
             item {
@@ -187,7 +192,7 @@ fun MoneyScreen(
                 for (l in s.loans) {
                     PixelText(
                         "${names[l.borrowerJarId]} đang nợ ${names[l.lenderJarId]} ${formatVndShort(l.amount)}",
-                        style = type.caption, color = Pal.GoldDeep,
+                        style = type.caption, color = Pal.AccentDeep,
                     )
                 }
             }
@@ -211,7 +216,7 @@ fun MoneyScreen(
                     val inc = rows.filter { it.type == "INCOME" }.sumOf { it.amount }
                     val exp = rows.filter { it.type == "EXPENSE" }.sumOf { it.amount }
                     Row(Modifier.fillMaxWidth().padding(top = m.unit * 2), verticalAlignment = Alignment.CenterVertically) {
-                        PixelText(dayLabel(LocalDate.ofEpochDay(day)).uppercase(), style = type.bodyBold, color = Pal.GoldDeep, modifier = Modifier.weight(1f))
+                        PixelText(dayLabel(LocalDate.ofEpochDay(day)).uppercase(), style = type.bodyBold, color = Pal.AccentDeep, modifier = Modifier.weight(1f))
                         if (inc > 0) PixelText("+${formatVndShort(inc)}  ", style = type.caption, color = Pal.GreenDeep)
                         if (exp > 0) PixelText("-${formatVndShort(exp)}", style = type.caption, color = Pal.Ink)
                     }
@@ -325,13 +330,13 @@ private fun TxnLine(t: TxnRow, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(m.unit * 2),
     ) {
-        IconChip(
+        AppIconBadge(
             when (t.type) {
                 "TRANSFER" -> TRANSFER_ICON
                 "JAR_MOVE" -> HABIT_MOVE_ICON
-                else -> t.categoryIcon ?: 12
+                else -> t.categoryIcon ?: AppIcons.Other.id
             },
-            tint = if (t.type == "INCOME") Pal.GoldTint else if (t.type == "EXPENSE") Pal.GreenTint else Pal.SkyTint,
+            size = 40.dp,
         )
         Column(Modifier.weight(1f)) {
             val title = when (t.type) {
@@ -460,7 +465,7 @@ fun WalletsScreen(vm: WalletsViewModel, onBack: () -> Unit) {
     var adding by remember { mutableStateOf(false) }
 
     PixelScreen("Ví", onBack = onBack, actions = { PixelTextButton("+", onClick = { adding = true }) }) {
-        PixelText("Tổng: ${formatVnd(wallets.filter { !it.wallet.archived }.sumOf { it.balance })}", style = type.title, color = Pal.GoldDeep)
+        PixelText("Tổng: ${formatVnd(wallets.filter { !it.wallet.archived }.sumOf { it.balance })}", style = type.title, color = Pal.AccentDeep)
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(m.unit * 2)) {
             items(wallets, key = { it.wallet.id }) { w ->
                 PixelPanel(

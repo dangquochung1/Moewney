@@ -39,8 +39,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import app.meowney.container
 import app.meowney.core.ui.LocalSprites
 import app.meowney.core.ui.Pal
-import app.meowney.core.ui.ParallaxSky
-import app.meowney.core.ui.SkyLibrary
+import app.meowney.core.ui.SeasonBackdrop
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -164,12 +163,9 @@ fun PlanetStage(
 
     BoxWithConstraints(modifier.clipToBounds()) {
         val scene = remember(constraints.maxWidth, constraints.maxHeight) { PlanetScene.of(constraints.maxWidth, constraints.maxHeight) }
+        // the season's soft sky (night after 18:00); its clouds slide as the cat walks
         Crossfade(night, animationSpec = tween(1_500), label = "sky") { dark ->
-            ParallaxSky(
-                skies.sky(if (dark) SkyLibrary.HOME_NIGHT else SkyLibrary.HOME_DAY),
-                Modifier.fillMaxSize(),
-                walked = { cat.walked },
-            )
+            SeasonBackdrop(Modifier.fillMaxSize(), night = dark, animate = true, walked = { cat.walked })
         }
         val frame = remember(scene) { ImageBitmap(scene.width, scene.height) }
         val frameCanvas = remember(frame) { ComposeCanvas(frame) }

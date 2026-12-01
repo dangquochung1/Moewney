@@ -376,7 +376,7 @@ private fun PhotoStyleDialog(uri: Uri, onDismiss: () -> Unit, onAdded: (String) 
                         ) {
                             Box(
                                 Modifier.fillMaxWidth().aspectRatio(1f)
-                                    .border(m.unit, if (style == st) Pal.Gold else Pal.Line),
+                                    .border(m.unit, if (style == st) Pal.Accent else Pal.Line),
                             ) {
                                 previews[st]?.let {
                                     Image(
@@ -386,7 +386,7 @@ private fun PhotoStyleDialog(uri: Uri, onDismiss: () -> Unit, onAdded: (String) 
                                     )
                                 }
                             }
-                            PixelText(st.label, style = if (style == st) type.bodyBold else type.body, color = if (style == st) Pal.GoldDeep else Pal.Ink, align = TextAlign.Center)
+                            PixelText(st.label, style = if (style == st) type.bodyBold else type.body, color = if (style == st) Pal.AccentDeep else Pal.Ink, align = TextAlign.Center)
                         }
                     }
                 }

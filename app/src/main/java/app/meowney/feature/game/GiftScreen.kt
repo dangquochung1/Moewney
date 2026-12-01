@@ -42,6 +42,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material3.Icon
 import app.meowney.AppContainer
 import app.meowney.core.CatEvent
 import app.meowney.core.data.BuyResult
@@ -263,7 +266,7 @@ fun GiftScreen(
             vm.message.value = null
         }
     }
-    PixelScreen("Quà", onBack = null, actions = { CoinTag(game.coins) }) {
+    PixelScreen("Quà", onBack = onBack, actions = { CoinTag(game.coins) }) {
         app.meowney.core.ui.PixelTabs(GiftTab.entries, tab, { it.label }, Modifier.padding(bottom = 8.dp)) { vm.tab.value = it }
         message?.let {
             PixelPanel(Modifier.fillMaxWidth().padding(bottom = m.unit * 2), tone = CardTone.Lemon, extraPadding = 1) {
@@ -283,12 +286,10 @@ fun GiftScreen(
 
 @Composable
 fun CoinTag(coins: Long) {
-    val atlas = LocalSprites.current
     val m = LocalPixelMetrics.current
     PixelPanel {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.unit)) {
-            val coin = atlas["coin/coin"]
-            Canvas(Modifier.size(m.dp(coin.width * (m.ui - 1)), m.dp(coin.height * (m.ui - 1)))) { drawSprite(coin, 0, size.width / 2, size.height, scale = m.ui - 1) }
+            app.meowney.core.ui.CoinBadge(size = 18.dp)
             PixelText("$coins", style = LocalPixelType.current.bodyBold, color = Pal.Ink)
         }
     }
@@ -379,7 +380,10 @@ private fun ShopTab(vm: GiftViewModel) {
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PixelText(cat.second, style = type.title, color = Pal.Ink, maxLines = 1)
-                        game.pets.firstOrNull { it.color == cat.first }?.let { PixelText("♥ ${it.affection}", style = type.bodyBold, color = Pal.Red) }
+                        game.pets.firstOrNull { it.color == cat.first }?.let {
+                            Icon(Icons.Rounded.Favorite, contentDescription = "Thân thiết", modifier = Modifier.size(16.dp), tint = Pal.Red)
+                            PixelText("${it.affection}", style = type.bodyBold, color = Pal.Red)
+                        }
                         Spacer(Modifier.weight(1f))
                         PixelTextButton("Đổi tên", onClick = { renaming = true }, look = ButtonLook.Plain)
                     }

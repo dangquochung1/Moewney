@@ -1,5 +1,6 @@
 package app.meowney.feature.money
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.meowney.core.ui.AppIcons
+import app.meowney.core.ui.AppIconBadge
 import app.meowney.AppContainer
 import app.meowney.core.db.CategoryEntity
 import app.meowney.core.db.RecurringEntity
@@ -40,7 +43,6 @@ import app.meowney.core.ui.PixelScreen
 import app.meowney.core.ui.PixelText
 import app.meowney.core.ui.PixelTextButton
 import app.meowney.core.ui.PixelTextField
-import app.meowney.core.ui.RavenIcon
 import app.meowney.feature.entry.dayLabel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -81,7 +83,7 @@ fun RecurringScreen(vm: RecurringViewModel, onBack: () -> Unit) {
     PixelScreen("Khoản định kỳ", onBack = onBack, actions = { PixelTextButton("+", onClick = { adding = true }) }) {
         PixelText(
             "Mỗi tháng: ${formatVnd(ui.bills.filter { it.active && it.rule == Repeat.MONTHLY.name }.sumOf { it.amount })}",
-            style = type.title, color = Pal.GoldDeep,
+            style = type.title, color = Pal.AccentDeep,
         )
         PixelText("Trẫm nhắc vào sáng ngày đến hạn. Tiền vẫn nằm trong lọ cho đến khi Sen bấm đã trả.", style = type.caption, color = Pal.InkSoft)
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(m.unit * 2)) {
@@ -90,7 +92,7 @@ fun RecurringScreen(vm: RecurringViewModel, onBack: () -> Unit) {
                 val cat = ui.categories.firstOrNull { it.id == r.categoryId }
                 PixelPanel(Modifier.fillMaxWidth().clickable { editing = r }) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.unit * 2)) {
-                        RavenIcon(cat?.icon ?: 12, scale = (m.ui - 1).coerceAtLeast(2))
+                        AppIconBadge(cat?.icon ?: AppIcons.Other.id, size = 36.dp)
                         Column(Modifier.weight(1f)) {
                             PixelText(r.name, style = type.bodyBold, maxLines = 1)
                             PixelText("${repeatLabel(r)} · hạn ${dayLabel(LocalDate.ofEpochDay(r.nextDueDay))}", style = type.caption, color = Pal.InkSoft)

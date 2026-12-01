@@ -4,6 +4,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.material.icons.rounded.Redeem
+import app.meowney.core.ui.StarMark
+import app.meowney.core.ui.CoinBadge
+import app.meowney.core.ui.AppIconBadge
+import app.meowney.core.ui.BarClearance
+import app.meowney.core.ui.LocalBarSpace
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -48,20 +57,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import app.meowney.core.CatEvent
 import app.meowney.core.data.HabitToday
 import app.meowney.core.data.TodoItem
@@ -78,7 +83,6 @@ import app.meowney.core.format.formatVnd
 import app.meowney.core.format.formatVndShort
 import app.meowney.feature.notes.paperSheet
 import app.meowney.core.sprite.Sprite
-import app.meowney.core.sprite.SpriteAtlas
 import app.meowney.core.sprite.drawNinePatch
 import app.meowney.core.ui.ButtonLook
 import app.meowney.core.ui.LocalPixelMetrics
@@ -90,7 +94,6 @@ import app.meowney.core.ui.PixelCheckbox
 import app.meowney.core.ui.PixelPanel
 import app.meowney.core.ui.PixelText
 import app.meowney.core.ui.PixelTextButton
-import app.meowney.core.ui.RavenIcon
 import app.meowney.core.ui.SpeechBubble
 import app.meowney.core.ui.ZoomSource
 import app.meowney.core.ui.rememberZoomSource
@@ -203,6 +206,7 @@ fun HomeScreen(
         }
     }
     val zoomSettings = rememberZoomSource()
+    val zoomGift = rememberZoomSource()
     val zoomAdd = rememberZoomSource()
     var counting by remember { mutableStateOf<HabitToday?>(null) }
     counting?.let { h ->
@@ -292,7 +296,7 @@ fun HomeScreen(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Hud(state.coins, zoomSettings, actions.onSettings, actions.onShop)
+            Hud(state.coins, state.spinReady, zoomSettings, zoomGift, actions.onSettings, actions.onGift, actions.onShop)
             bubble?.let { SpeechBubble(it, Modifier.padding(top = 10.dp).widthIn(max = 330.dp)) }
         }
         // today's things on a sheet tucked over the bottom edge of the sky
@@ -349,7 +353,7 @@ private fun Pill(modifier: Modifier = Modifier, content: @Composable androidx.co
 }
 
 @Composable
-private fun Hud(coins: Long, zoom: ZoomSource, onSettings: () -> Unit, onCoins: () -> Unit) {
+private fun Hud(coins: Long, spinReady: Boolean, zoom: ZoomSource, giftZoom: ZoomSource, onSettings: () -> Unit, onGift: () -> Unit, onCoins: () -> Unit) {
     val type = LocalPixelType.current
     val atlas = LocalSprites.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -358,6 +362,19 @@ private fun Hud(coins: Long, zoom: ZoomSource, onSettings: () -> Unit, onCoins: 
             PixelText("${WEEKDAYS[now.dayOfWeek.value - 1]} %02d/%02d".format(now.dayOfMonth, now.monthValue), style = type.bodyBold, color = Pal.Ink)
         }
         Spacer(Modifier.weight(1f))
+        // the gift corner (wheel, shop, rewards, trophies) sits beside the settings; a dot when a spin waits
+        Box {
+            app.meowney.core.ui.RoundIconButton(
+                Icons.Rounded.Redeem, "Quà",
+                onClick = {
+                    giftZoom.mark()
+                    onGift()
+                },
+                modifier = Modifier.zoomSource(giftZoom),
+            )
+            if (spinReady) app.meowney.core.ui.NavBadge(null, Modifier.align(Alignment.TopEnd).offset(x = (-2).dp, y = 2.dp))
+        }
+        Spacer(Modifier.size(8.dp))
         app.meowney.core.ui.RoundIconButton(
             Icons.Outlined.Settings, "Cài đặt",
             onClick = {
@@ -368,29 +385,9 @@ private fun Hud(coins: Long, zoom: ZoomSource, onSettings: () -> Unit, onCoins: 
         )
         Spacer(Modifier.size(8.dp))
         Pill(Modifier.clickable(onClick = onCoins)) {
-            CoinIcon(atlas)
+            CoinBadge(size = 18.dp)
             PixelText(" $coins", style = type.bodyBold, color = Pal.Ink)
         }
-    }
-}
-
-@Composable
-private fun CoinIcon(atlas: SpriteAtlas) {
-    val m = LocalPixelMetrics.current
-    val coin = atlas["coin/coin"]
-    val clock = remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            withFrameMillis { clock.longValue = it }
-            delay(1000L / coin.entry.fps.coerceAtLeast(1))
-        }
-    }
-    val k = (m.ui - 1).coerceAtLeast(2)
-    Canvas(Modifier.size(m.dp(coin.width * k), m.dp(coin.height * k))) {
-        drawImage(
-            coin.page, coin.srcOffset(coin.frameAt(clock.longValue)), coin.srcSize,
-            dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.None,
-        )
     }
 }
 
@@ -421,7 +418,9 @@ private fun TodayPanel(
     Column(
         modifier
             .verticalScroll(rememberScrollState())
-            .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 16.dp),
+            // the sheet runs under the bottom bar: the last card scrolls clear of it and of the raised cat
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+            .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 16.dp + LocalBarSpace.current + BarClearance),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (state.billsDue.isNotEmpty()) {
@@ -485,7 +484,7 @@ private fun TemplateChip(t: QuickTemplate, onClick: () -> Unit, onLongClick: () 
     val pill = app.meowney.core.ui.Soft.Pill
     Box(
         Modifier
-            .background(if (t.pinned) Pal.Gold else Pal.Card, pill)
+            .background(if (t.pinned) Pal.Accent else Pal.Card, pill)
             .then(if (t.pinned) Modifier else Modifier.border(androidx.compose.ui.unit.Dp(1f), Pal.Line, pill))
             .clip(pill)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = Role.Button)
@@ -549,7 +548,7 @@ private fun HabitRow(h: HabitToday, actions: HomeActions, onCountEdit: (HabitTod
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(m.unit * 2),
     ) {
-        RavenIcon(habit.icon, scale = (m.ui - 1).coerceAtLeast(2))
+        AppIconBadge(habit.icon, size = 30.dp)
         Column(Modifier.weight(1f)) {
             PixelText(habit.name, style = type.bodyBold, maxLines = 1, color = if (h.done && habit.kind != HabitType.QUIT) Pal.InkSoft else Pal.Ink)
             val sub = when (habit.kind) {
@@ -587,7 +586,7 @@ private fun ChallengeToday(v: app.meowney.core.data.ChallengeView, actions: Home
         PixelText("THỬ THÁCH THÁNG", style = type.caption, color = Pal.InkSoft)
         val p = v.picked
         if (p == null) {
-            PixelText("Chọn thử thách tháng này >", style = type.bodyBold, color = Pal.GoldDeep)
+            PixelText("Chọn thử thách tháng này >", style = type.bodyBold, color = Pal.AccentDeep)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PixelText(p.label, style = type.bodyBold, modifier = Modifier.weight(1f), maxLines = 1)
@@ -619,7 +618,7 @@ private fun DiaryToday(state: HomeState, actions: HomeActions) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.unit * 2)) {
                 PixelText("Hôm nay Sen thấy sao?", style = type.bodyBold, modifier = Modifier.weight(1f), maxLines = 2)
                 for (md in app.meowney.core.notes.Mood.entries) {
-                    app.meowney.feature.notes.MoodIcon(md, scale = (m.ui - 2).coerceAtLeast(2), Modifier.clickable { actions.onDiary(md.level) }, framed = true)
+                    app.meowney.feature.notes.MoodIcon(md, 34.dp, Modifier.clip(CircleShape).clickable { actions.onDiary(md.level) })
                 }
             }
         } else {
@@ -627,7 +626,7 @@ private fun DiaryToday(state: HomeState, actions: HomeActions) {
                 Modifier.fillMaxWidth().clickable { actions.onDiary(null) },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.unit * 2),
             ) {
-                app.meowney.feature.notes.MoodIcon(mood, scale = (m.ui - 2).coerceAtLeast(2), framed = true)
+                app.meowney.feature.notes.MoodIcon(mood, 34.dp)
                 PixelText(mood.label, style = type.bodyBold)
                 PixelText(if (state.diaryWritten) "· đã viết" else "· viết vài dòng nhé", style = type.caption, color = Pal.InkSoft, modifier = Modifier.weight(1f))
             }
@@ -705,8 +704,9 @@ private fun CalendarToday(state: HomeState, actions: HomeActions) {
         }
         for (t in state.todos) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.unit * 2)) {
+                if (t.todo.starred) StarMark()
                 PixelText(
-                    (if (t.todo.starred) "★ " else "") + t.todo.title + (t.todo.dueMinute?.let { " · " + hhmm(it) } ?: "") +
+                    t.todo.title + (t.todo.dueMinute?.let { " · " + hhmm(it) } ?: "") +
                         if (t.steps.isNotEmpty()) " · ${t.steps.count { it.done }}/${t.steps.size}" else "",
                     style = type.bodyBold, maxLines = 1, color = if (t.done) Pal.InkSoft else Pal.Ink,
                     modifier = Modifier.weight(1f).clickable { actions.onCalendar() },

@@ -41,14 +41,17 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.max
 
-/** The six paper colours a note can have: the app palette (a stored index keeps its slot). */
+/**
+ * The six paper colours a note can have. A note stores the index, so these are written out
+ * here and never follow the season or a palette change.
+ */
 val NOTE_PAPERS = listOf(
-    Pal.Card, // white: the default sheet
-    Pal.GoldTint,
-    Pal.GreenTint,
-    Pal.SkyTint,
-    Pal.RedTint,
-    Pal.LilacTint,
+    Color(0xFFFFFFFF), // white: the default sheet
+    Color(0xFFFFF4D6), // lemon
+    Color(0xFFE8F5E9), // mint
+    Color(0xFFE3F0FA), // sky
+    Color(0xFFFDECEA), // rose
+    Color(0xFFECE8F3), // lilac
 )
 
 fun paper(i: Int) = NOTE_PAPERS[i.coerceIn(0, NOTE_PAPERS.lastIndex)]

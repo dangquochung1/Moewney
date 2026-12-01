@@ -1,5 +1,11 @@
 package app.meowney.feature.notes
 
+import app.meowney.core.ui.Soft
+import app.meowney.core.ui.ThemeSeason
+import app.meowney.core.ui.SeasonLook
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,6 +14,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +49,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.meowney.core.ui.BarClearance
 import app.meowney.AppContainer
 import app.meowney.core.CatEvent
 import app.meowney.core.data.CalDay
@@ -84,26 +93,14 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** A mood emote at [scale] art pixels (an empty speech bubble when there is no mood). */
+/** A mood as the season's little face, [size] across ([season]: the season of the day it is about). */
 @Composable
-fun MoodIcon(mood: Mood?, scale: Int, modifier: Modifier = Modifier, framed: Boolean = false) {
-    val m = LocalPixelMetrics.current
-    // the emotes are cream bubbles: on paper they need a dark frame to show
-    val frame = if (framed) Modifier.background(Pal.WoodDark).padding(m.unit).background(moodTint(mood)).padding(horizontal = m.unit * 2, vertical = m.unit) else Modifier
-    Box(modifier.then(frame), contentAlignment = Alignment.Center) {
-        SpriteView(mood?.emote ?: "ui/emote/emote5", scale = scale, frame = 0)
-    }
+fun MoodIcon(mood: Mood?, size: Dp, modifier: Modifier = Modifier, season: ThemeSeason = SeasonLook.season) {
+    MoodFace(mood, season, modifier, size)
 }
 
-/** Light tint behind a mood in the diary calendar. */
-fun moodTint(m: Mood?): Color = when (m) {
-    Mood.GREAT -> Color(0xFF5CBF6A)
-    Mood.GOOD -> Color(0xFF9CC07A)
-    Mood.OK -> Color(0xFFC9B48A)
-    Mood.BAD -> Color(0xFF8FB3CC)
-    Mood.AWFUL -> Color(0xFF6F7FA8)
-    null -> Pal.Line
-}
+/** The colour of a mood in [season]: bars and dots beside its face. */
+fun moodTint(m: Mood?, season: ThemeSeason = SeasonLook.season): Color = moodColor(m?.level, season)
 
 // ------------------------------------------------------------------ diary tab
 
@@ -144,28 +141,39 @@ fun DiaryTab(vm: DiaryViewModel, actions: NotesActions) {
             PixelTextButton(">", onClick = { vm.shiftMonth(1) }, look = ButtonLook.Plain)
         }
         DiaryGrid(month, selected, pages, today, onSelect = vm::select, onSwipe = vm::shiftMonth)
-        PixelText(
-            when {
-                streak > 1 -> "Sen viết $streak ngày liền rồi đó!"
-                streak == 1 -> "Chuỗi bắt đầu rồi. Mai viết tiếp nhé."
-                else -> "Chưa có chuỗi. Viết hôm nay để bắt đầu."
-            },
-            style = type.caption, color = Pal.GoldDeep,
-        )
         val page = pages[selected.toEpochDay()]
-        when {
-            page != null -> DiaryCard(page, hidden = hide, Modifier.fillMaxWidth().clickable { actions.onDiary(selected, null) })
-            selected == today -> PixelText("Hôm nay Sen chưa viết.", style = type.body, color = Pal.InkSoft)
-            selected.isAfter(today) -> PixelText("Chưa tới ngày này mà Sen.", style = type.body, color = Pal.InkSoft)
-            else -> PixelText("Hôm đó Sen không viết. Nhật ký chỉ viết trong ngày thôi.", style = type.body, color = Pal.InkSoft)
+        // the words sit on a white card: bare text over the seasonal ground (pines, hills) is hard to read
+        PixelPanel(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(m.unit * 2)) {
+                PixelText(
+                    when {
+                        streak > 1 -> "Sen viết $streak ngày liền rồi đó!"
+                        streak == 1 -> "Chuỗi bắt đầu rồi. Mai viết tiếp nhé."
+                        else -> "Chưa có chuỗi. Viết hôm nay để bắt đầu."
+                    },
+                    style = type.caption, color = Pal.AccentDeep,
+                )
+                when {
+                    page != null -> DiaryCard(page, hidden = hide, Modifier.fillMaxWidth().clickable { actions.onDiary(selected, null) })
+                    selected == today -> PixelText("Hôm nay Sen chưa viết.", style = type.body, color = Pal.InkSoft)
+                    selected.isAfter(today) -> PixelText("Chưa tới ngày này mà Sen.", style = type.body, color = Pal.InkSoft)
+                    else -> PixelText("Hôm đó Sen không viết. Nhật ký chỉ viết trong ngày thôi.", style = type.body, color = Pal.InkSoft)
+                }
+            }
         }
         PixelTextButton(
             if (todayPage?.hasContent == true) "Mở trang hôm nay" else "Viết hôm nay",
             onClick = { actions.onDiary(today, null) }, modifier = Modifier.fillMaxWidth(),
         )
+        Spacer(Modifier.height(BarClearance))
     }
 }
 
+/**
+ * The month as round faces, the day number under each (like a sticker calendar): a face for
+ * each day with a mood, a grey circle for the rest, today's number on a green pill, the chosen
+ * day ringed. The faces wear the season of the month shown. Swipe sideways to change month.
+ */
 @Composable
 private fun DiaryGrid(
     month: YearMonth,
@@ -175,8 +183,8 @@ private fun DiaryGrid(
     onSelect: (LocalDate) -> Unit,
     onSwipe: (Long) -> Unit,
 ) {
-    val m = LocalPixelMetrics.current
     val type = LocalPixelType.current
+    val season = SeasonLook.forMonth(month)
     val (start, _) = gridRange(month)
     var drag by remember { mutableStateOf(0f) }
     Column(
@@ -189,6 +197,7 @@ private fun DiaryGrid(
                 onHorizontalDrag = { _, dx -> drag += dx },
             )
         },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row {
             for (d in WEEKDAYS_SHORT) PixelText(d, style = type.caption, color = Pal.InkSoft, align = TextAlign.Center, modifier = Modifier.weight(1f))
@@ -198,34 +207,44 @@ private fun DiaryGrid(
             Row {
                 for (col in 0 until 7) {
                     val day = start.plusDays(w * 7L + col)
-                    val page = pages[day.toEpochDay()]
-                    Box(
-                        Modifier.weight(1f).aspectRatio(0.9f).clickable { onSelect(day) },
-                        contentAlignment = Alignment.Center,
+                    val inMonth = day.month == month.month
+                    Column(
+                        Modifier.weight(1f).clickable(enabled = inMonth) { onSelect(day) }.padding(vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        val inMonth = day.month == month.month
-                        Canvas(Modifier.fillMaxSize()) {
-                            val u = m.ui.toFloat()
-                            val r = androidx.compose.ui.geometry.CornerRadius(u * 3)
-                            val cell = Size(size.width - u, size.height - u)
-                            val fill = when {
-                                page?.mood != null -> moodTint(page.mood).copy(alpha = 0.35f)
-                                day == today -> Pal.GoldTint
-                                inMonth -> Pal.Card
-                                else -> Pal.Well
+                        val page = pages[day.toEpochDay()].takeIf { inMonth }
+                        Box(
+                            Modifier.fillMaxWidth(0.94f).aspectRatio(1f)
+                                .then(if (inMonth && day == selected) Modifier.border(2.dp, Pal.Accent, CircleShape) else Modifier)
+                                .padding(2.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (inMonth) {
+                                Canvas(Modifier.fillMaxSize()) {
+                                    val r = size.minDimension / 2f * 0.92f
+                                    val mood = page?.mood
+                                    when {
+                                        mood != null -> drawMoodFace(season, mood.level, center, r)
+                                        day.isAfter(today) -> drawCircle(Color(0x66E4E8EE), r, center)
+                                        else -> drawMoodFace(season, null, center, r)
+                                    }
+                                }
+                                // a page written without a mood: a little green dot
+                                if (page != null && page.mood == null && page.hasContent) {
+                                    Box(Modifier.size(8.dp).background(Pal.Green, CircleShape))
+                                }
                             }
-                            drawRoundRect(fill, Offset(u / 2, u / 2), cell, r)
-                            if (day == selected) drawRoundRect(Pal.Gold, Offset(u / 2, u / 2), cell, r, style = androidx.compose.ui.graphics.drawscope.Stroke(u))
                         }
-                        PixelText(
-                            "${day.dayOfMonth}", style = type.caption,
-                            color = if (inMonth) Pal.Ink else Pal.InkFaint,
-                            modifier = Modifier.align(Alignment.TopStart).padding(start = m.unit * 2, top = m.unit),
-                        )
-                        when {
-                            page?.mood != null -> MoodIcon(page.mood, scale = (m.ui - 1).coerceAtLeast(2), Modifier.padding(top = m.unit * 3))
-                            page != null && page.hasContent -> PixelText("•", style = type.title, color = Pal.GreenDeep)
-                            day == today -> PixelText("!", style = type.title, color = Pal.GoldDeep, modifier = Modifier.padding(top = m.unit * 3))
+                        if (inMonth) {
+                            val isToday = day == today
+                            PixelText(
+                                "${day.dayOfMonth}", style = type.caption,
+                                color = if (isToday) Pal.Card else Pal.InkSoft, align = TextAlign.Center,
+                                modifier = if (isToday) Modifier.background(Pal.Green, Soft.Pill).padding(horizontal = 8.dp) else Modifier,
+                            )
+                        } else {
+                            PixelText(" ", style = type.caption)
                         }
                     }
                 }
@@ -244,7 +263,7 @@ fun DiaryCard(n: NoteFull, hidden: Boolean, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(m.unit),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.unit * 2)) {
-            MoodIcon(n.mood, scale = m.ui - 1, framed = true)
+            MoodIcon(n.mood, 40.dp, season = n.day?.let { SeasonLook.forMonth(YearMonth.from(it)) } ?: SeasonLook.season)
             Column {
                 PixelText("Nhật ký · " + (n.day?.let { shortDate(it) } ?: ""), style = type.bodyBold, color = Pal.Ink)
                 PixelText(n.mood?.label ?: "Chưa chọn tâm trạng", style = type.caption, color = Pal.InkSoft)
@@ -384,12 +403,12 @@ fun DiaryPageScreen(vm: DiaryPageViewModel, onBack: () -> Unit) {
                         },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        val picked = mood == md.level
                         MoodIcon(
-                            md, scale = m.ui,
-                            Modifier.background(if (mood == md.level) Pal.Ink else Pal.Line)
-                                .padding(m.unit)
-                                .background(moodTint(md))
-                                .padding(horizontal = m.unit * 2, vertical = m.unit),
+                            md, 46.dp,
+                            Modifier.border(2.dp, if (picked) Pal.Accent else Color.Transparent, CircleShape).padding(3.dp)
+                                .alpha(if (mood == null || picked) 1f else 0.55f),
+                            season = SeasonLook.forMonth(YearMonth.from(vm.day)),
                         )
                         PixelText(md.label, style = type.caption, color = if (mood == md.level) Pal.Ink else Pal.InkSoft, align = TextAlign.Center, maxLines = 1)
                     }

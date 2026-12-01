@@ -18,13 +18,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material3.Icon
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import app.meowney.core.data.ChallengeView
 import app.meowney.core.data.QuestView
 import app.meowney.core.game.AchGroup
@@ -45,22 +48,31 @@ import kotlin.math.max
 
 private val BRONZE = Color(0xFFF0A868)
 
-/** A cup for a tier: 0 = not yet (faded), 1 bronze, 2 silver, 3 gold. */
+/**
+ * A trophy medal for a tier: 1 bronze, 2 silver, 3 gold, a round medal with a white cup; 0 = not
+ * yet, a pale dashed ring with a grey cup.
+ */
 @Composable
 fun Cup(tier: Int, box: Dp) {
-    val atlas = LocalSprites.current
-    Canvas(Modifier.size(box)) {
-        val s = atlas.getOrNull(if (tier == 3) "treasure/goldcup" else "treasure/silvercup") ?: return@Canvas
-        val k = max(1, (size.minDimension / max(s.width, s.height)).toInt())
-        val w = s.width * k
-        val h = s.height * k
-        drawImage(
-            s.page, s.srcOffset(0), s.srcSize,
-            dstOffset = IntOffset(((size.width - w) / 2).toInt(), ((size.height - h) / 2).toInt()), dstSize = IntSize(w, h),
-            alpha = if (tier == 0) 0.25f else 1f,
-            colorFilter = if (tier == 1) ColorFilter.tint(BRONZE, BlendMode.Modulate) else null,
-            filterQuality = FilterQuality.None,
-        )
+    val (light, deep) = when (tier) {
+        3 -> Color(0xFFFFDE6A) to Color(0xFFE3A21C)
+        2 -> Color(0xFFEFF3F7) to Color(0xFFA7B4C2)
+        1 -> Color(0xFFF8CB9C) to Color(0xFFC9773A)
+        else -> Pal.Well to Pal.Well
+    }
+    Box(Modifier.size(box), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val r = size.minDimension / 2f
+            if (tier == 0) {
+                drawCircle(light, r)
+                drawCircle(Pal.Line, r - 1.dp.toPx(), style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))))
+            } else {
+                drawCircle(Brush.verticalGradient(listOf(light, deep), startY = center.y - r, endY = center.y + r), r)
+                drawCircle(Color.White.copy(alpha = 0.6f), r - 2.5.dp.toPx(), style = Stroke(1.5.dp.toPx()))
+                drawCircle(Color.White.copy(alpha = 0.35f), r * 0.32f, Offset(center.x - r * 0.38f, center.y - r * 0.42f))
+            }
+        }
+        Icon(Icons.Rounded.EmojiEvents, contentDescription = null, modifier = Modifier.size(box * 0.54f), tint = if (tier == 0) Pal.InkFaint else Color.White)
     }
 }
 
@@ -70,7 +82,7 @@ private fun TrophyRow(a: Achievement, tier: Int, value: Long?) {
     val type = LocalPixelType.current
     PixelPanel(Modifier.fillMaxWidth(), extraPadding = 1) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.unit * 2)) {
-            Cup(tier, m.unit * 16)
+            Cup(tier, 44.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(m.unit)) {
                 Row {
                     PixelText(a.name, style = type.bodyBold, color = if (tier > 0) Pal.Ink else Pal.InkSoft, modifier = Modifier.weight(1f), maxLines = 1)
@@ -137,7 +149,7 @@ private fun ChallengeCard(v: ChallengeView, vm: GiftViewModel) {
     val type = LocalPixelType.current
     val atlas = LocalSprites.current
     Column(verticalArrangement = Arrangement.spacedBy(m.unit * 2)) {
-        PixelText("THỬ THÁCH THÁNG ${v.month.monthValue}", style = type.caption, color = Pal.GoldDeep)
+        PixelText("THỬ THÁCH THÁNG ${v.month.monthValue}", style = type.caption, color = Pal.AccentDeep)
         val picked = v.picked
         if (picked == null) {
             PixelText("Trẫm có 3 gợi ý, Sen chọn 1 nhé (chọn rồi không đổi được):", style = type.body, color = Pal.Ink)
@@ -153,8 +165,9 @@ private fun ChallengeCard(v: ChallengeView, vm: GiftViewModel) {
             PixelPanel(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.unit * 3)) {
                     Box(Modifier.size(m.unit * 24), contentAlignment = Alignment.Center) {
-                        val chest = atlas.getOrNull(if (v.claimed) "chest/chest_open" else "treasure/bigtreasurechest")
-                        if (chest != null) app.meowney.feature.money.SpriteView(if (v.claimed) "chest/chest_open" else "treasure/bigtreasurechest", scale = m.ui, frame = 0)
+                        val name = if (v.claimed) "chest/chest_open" else "chest/chest"
+                        val chest = atlas.getOrNull(name)
+                        if (chest != null) app.meowney.feature.money.SpriteView(name, scale = m.ui, frame = if (v.claimed) chest.frames - 1 else 0)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(m.unit)) {
                         PixelText(picked.label, style = type.bodyBold, color = Pal.Ink)
@@ -182,10 +195,10 @@ private fun QuestCard(q: QuestView, vm: GiftViewModel) {
     val type = LocalPixelType.current
     val reward = q.quest.rewardItem?.let { Catalog[it] }
     Column(verticalArrangement = Arrangement.spacedBy(m.unit * 2)) {
-        PixelText("NHIỆM VỤ ${q.quest.season.label.uppercase()}", style = type.caption, color = Pal.GoldDeep)
+        PixelText("NHIỆM VỤ ${q.quest.season.label.uppercase()}", style = type.caption, color = Pal.AccentDeep)
         PixelPanel(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.unit * 3)) {
-                if (reward != null) ItemIcon(reward, m.unit * 22) else app.meowney.feature.money.SpriteView("treasure/littletreasurechest", scale = m.ui)
+                if (reward != null) ItemIcon(reward, m.unit * 22) else app.meowney.feature.money.SpriteView("treasure/littletreasurechest", scale = m.ui, frame = 0)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(m.unit)) {
                     PixelText(q.quest.label, style = type.bodyBold, color = Pal.Ink)
                     PixelProgress((q.value.toFloat() / q.quest.target).coerceIn(0f, 1f), color = if (q.done) Pal.Green else Pal.Mint)

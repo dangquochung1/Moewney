@@ -35,7 +35,7 @@ data class CategoryEntity(
     val name: String,
     /** EXPENSE / INCOME */
     val type: String,
-    /** Cell index in assets/icons/raven16.png (16 columns of 16 px). */
+    /** An [app.meowney.core.ui.AppIcons] id (old installs: a raven16 cell, shown as its look-alike). */
     val icon: Int,
     val defaultJarId: Long?,
     val sort: Int,

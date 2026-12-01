@@ -29,9 +29,9 @@ object CatClock {
  * The cat's behaviour, with no idea where it is drawn: the stage keeps it in the middle and
  * turns the ground by [walked].
  *
- * A lazy cat: it holds one pose for a long while, now and then washes or yawns, and every
- * few minutes walks a few steps (left or right only) to lie somewhere else. In its nap hours
- * it sleeps; stroking wakes it (yawn, then washing while stroked) and it dozes off again.
+ * A slow cat: it holds a pose for a while, now and then washes or yawns, and every 20–45
+ * seconds walks a few steps (left or right only), which turns its little planet. In its nap
+ * hours it sleeps; stroking wakes it (yawn, then washing while stroked) and it dozes off again.
  *
  * Important for the art: `sit`, `lie`, `rest` and `stand` are sheets of poses (one frame per
  * facing), never animations. Showing them is always a [Step.Pose] with a fixed frame.
@@ -133,6 +133,7 @@ class Cat(val color: Int, private val random: Random = Random.Default) {
     fun poke(): Boolean {
         if (asleep) return false
         clear()
+        stay()
         posture = Posture.SIT
         steps.add(Step.Anim("meow_sit", loop = false))
         steps.add(rest())
@@ -156,6 +157,7 @@ class Cat(val color: Int, private val random: Random = Random.Default) {
         if (!petting) return
         petting = false
         clear()
+        stay()
         if (petLying) {
             posture = Posture.LOAF
             steps.add(Step.Anim("wash_lie", loop = true, ms = 1_500))
@@ -172,9 +174,15 @@ class Cat(val color: Int, private val random: Random = Random.Default) {
         current = null
     }
 
+    /** Keeps the cat where it is for a little while, so a reaction is not cut short by a walk. */
+    private fun stay() {
+        nextWalkAt = maxOf(nextWalkAt, now + STAY_AFTER_TOUCH)
+    }
+
     private fun interrupt(block: ArrayDeque<Step>.() -> Unit) {
         if (petting) return
         clear()
+        stay()
         if (asleep) {
             asleep = false
             steps.add(Step.Anim("yawn_lie", loop = false))
@@ -194,7 +202,8 @@ class Cat(val color: Int, private val random: Random = Random.Default) {
         val sleepy = forceSleep || CatClock.sleepHour(hour)
         if (!started) {
             started = true
-            nextWalkAt = now + random.nextLong(WALK_EVERY_MIN, WALK_EVERY_MAX)
+            // a few seconds after Home opens, the cat is already on its way
+            nextWalkAt = now + random.nextLong(FIRST_WALK_MIN, FIRST_WALK_MAX)
             if (sleepy) {
                 // opened in nap hours: already asleep in its bed
                 visible += Prop.Bed
@@ -208,6 +217,8 @@ class Cat(val color: Int, private val random: Random = Random.Default) {
         if (!petting && c is Step.Nap && !sleepy) current = null
         if (!petting && sleepy && !wasSleepy && !asleep && c is Step.Pose && steps.isEmpty()) current = null
         wasSleepy = sleepy
+        // a walk is due: stop holding a still pose (a wash or a yawn finishes first)
+        if (!petting && !sleepy && current is Step.Pose && steps.isEmpty() && now >= nextWalkAt) current = null
 
         var guard = 0
         while (guard++ < 10) {
@@ -281,11 +292,12 @@ class Cat(val color: Int, private val random: Random = Random.Default) {
                 steps.add(Step.Anim("yawn_lie", loop = false))
                 steps.add(Step.Hide(Prop.Bed))
                 steps.add(Step.Pose("lie", 0, random.nextLong(HOLD_MIN, HOLD_MAX)))
+                nextWalkAt = now + random.nextLong(FIRST_WALK_MIN * 2, FIRST_WALK_MAX * 2)
             }
             now >= nextWalkAt -> {
                 val dir = if (random.nextBoolean()) 1 else -1
                 nextWalkAt = now + random.nextLong(WALK_EVERY_MIN, WALK_EVERY_MAX)
-                steps.add(Step.Walk(dir, random.nextLong(3_000, 5_001)))
+                steps.add(Step.Walk(dir, random.nextLong(WALK_MIN, WALK_MAX)))
                 facing = dir
                 posture = settleAfterWalk()
                 steps.add(rest())
@@ -309,7 +321,7 @@ class Cat(val color: Int, private val random: Random = Random.Default) {
         }
     }
 
-    /** The still pose of the current posture, held 20–40 seconds. */
+    /** The still pose of the current posture, held 20–40 seconds (a walk that falls due ends it early). */
     private fun rest(): Step.Pose {
         val ms = random.nextLong(HOLD_MIN, HOLD_MAX)
         return when (posture) {
@@ -391,8 +403,21 @@ class Cat(val color: Int, private val random: Random = Random.Default) {
 
         private const val HOLD_MIN = 20_000L
         private const val HOLD_MAX = 40_001L
-        private const val WALK_EVERY_MIN = 180_000L
-        private const val WALK_EVERY_MAX = 300_001L
+
+        /** From one walk's start to the next. */
+        private const val WALK_EVERY_MIN = 20_000L
+        private const val WALK_EVERY_MAX = 45_001L
+
+        /** The first walk after the stage opens. */
+        private const val FIRST_WALK_MIN = 4_000L
+        private const val FIRST_WALK_MAX = 8_001L
+
+        /** How long one walk lasts: at [SPEED] the planet turns about 55–96 degrees. */
+        private const val WALK_MIN = 4_000L
+        private const val WALK_MAX = 7_001L
+
+        /** After Sen interacts, the cat stays for its reaction before wandering off. */
+        private const val STAY_AFTER_TOUCH = 10_000L
 
         val SLEEPS = listOf("sleep1_l", "sleep1_r", "sleep2_l", "sleep2_r", "sleep3_l", "sleep3_r", "sleep4_l", "sleep4_r")
 

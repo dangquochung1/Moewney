@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.meowney.core.ui.StarMark
+import app.meowney.core.ui.BarClearance
 import app.meowney.core.data.CalDay
 import app.meowney.core.data.EventItem
 import app.meowney.core.data.TodoItem
@@ -110,8 +112,9 @@ fun DayAgenda(d: CalDay, s: CalendarUi, vm: CalendarViewModel, actions: Calendar
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TickBox(t.done, 20.dp, Modifier.clickable { vm.toggleTodo(t) })
+                                if (t.todo.starred) StarMark()
                                 PixelText(
-                                    (if (t.todo.starred) "★ " else "") + t.todo.title + if (t.steps.isNotEmpty()) " · ${t.steps.count { it.done }}/${t.steps.size}" else "",
+                                    t.todo.title + if (t.steps.isNotEmpty()) " · ${t.steps.count { it.done }}/${t.steps.size}" else "",
                                     style = type.bodyBold, color = if (t.done) Pal.InkSoft else Pal.Ink, maxLines = 2,
                                     modifier = Modifier.weight(1f).clickable { actions.onTodo(t.todo.id) },
                                 )
@@ -172,7 +175,7 @@ fun DayView(s: CalendarUi, vm: CalendarViewModel, actions: CalendarActions, extr
                 DayAgenda(s.day(s.selected), s, vm, actions, onEventMenu)
             }
         }
-        Spacer(Modifier.size(12.dp))
+        Spacer(Modifier.size(12.dp + BarClearance))
     }
 }
 
@@ -218,7 +221,7 @@ fun WeekView(s: CalendarUi, vm: CalendarViewModel, actions: CalendarActions, nig
         for (d in days) {
             WeekDay(s.day(d), open = d == s.selected, today = d == today, s, vm, actions, onEventMenu)
         }
-        Spacer(Modifier.size(12.dp))
+        Spacer(Modifier.size(12.dp + BarClearance))
     }
 }
 
@@ -230,7 +233,7 @@ private fun WeekDay(d: CalDay, open: Boolean, today: Boolean, s: CalendarUi, vm:
     val todos = d.todos
     PixelPanel(
         Modifier.fillMaxWidth().let { if (open) it else it.clickable { vm.select(d.day) } },
-        tone = if (open) CardTone.Plain else if (today) CardTone.Lemon else CardTone.Plain,
+        tone = if (open) CardTone.Plain else if (today) CardTone.Accent else CardTone.Plain,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

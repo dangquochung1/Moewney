@@ -1,5 +1,6 @@
 package app.meowney.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -43,7 +44,6 @@ import app.meowney.core.format.formatVndShort
 import app.meowney.core.money.BorrowPlan
 import app.meowney.feature.entry.ExpenseSaver
 import java.time.LocalDate
-import java.time.LocalTime
 
 /** Space between the cream card's edge and what is on it. */
 private val PAD = 8.dp
@@ -69,21 +69,22 @@ class MeowneySmallWidget : GlanceAppWidget() {
         val first = todaySnapshot(c)
         provideContent {
             // a Glance session stays open for a while and only recomposes on update(),
-            // so the numbers must come from a live flow, not from provideGlance
+            // so the numbers and the time of day must come from live flows, not from provideGlance
             val snap by remember { todaySnapshots(c) }.collectAsState(first)
-            Small(snap)
+            val phase by remember { WidgetClock.phases() }.collectAsState(WidgetClock.phase())
+            Small(snap, phase)
         }
     }
 
     @Composable
-    private fun Small(s: TodaySnapshot) {
+    private fun Small(s: TodaySnapshot, phase: WidgetPhase) {
         val context = LocalContext.current
         val c = context.container
         val size = LocalSize.current
         val d = context.resources.displayMetrics.density
         val w = size.width - PAD * 2
         val h = size.height - PAD * 2
-        val art = WidgetArt.scene(c.sprites, c.skies, s, (w.value * d).toInt(), (h.value * d).toInt(), LocalTime.now().hour, radius = 16 * d, plus = true)
+        val art = WidgetArt.scene(c.sprites, c.skies, s, (w.value * d).toInt(), (h.value * d).toInt(), phase, radius = 16 * d, plus = true)
         Box(
             GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.widget_bg)).padding(PAD)
                 .clickable(actionStartActivity(entryIntent(context))),
@@ -102,14 +103,15 @@ class MeowneyWideWidget : GlanceAppWidget() {
         val first = todaySnapshot(c)
         provideContent {
             // a Glance session stays open for a while and only recomposes on update(),
-            // so the numbers must come from a live flow, not from provideGlance
+            // so the numbers and the time of day must come from live flows, not from provideGlance
             val snap by remember { todaySnapshots(c) }.collectAsState(first)
-            Wide(snap)
+            val phase by remember { WidgetClock.phases() }.collectAsState(WidgetClock.phase())
+            Wide(snap, phase)
         }
     }
 
     @Composable
-    private fun Wide(s: TodaySnapshot) {
+    private fun Wide(s: TodaySnapshot, phase: WidgetPhase) {
         val context = LocalContext.current
         val c = context.container
         val size = LocalSize.current
@@ -119,9 +121,10 @@ class MeowneyWideWidget : GlanceAppWidget() {
         val inner = size.width - PAD * 2
         val sceneH = (size.height - PAD * 2 - rowH - gap).coerceAtLeast(48.dp)
         val px = { dp: Float -> (dp * d).toInt() }
-        val art = WidgetArt.scene(c.sprites, c.skies, s, px(inner.value), px(sceneH.value), LocalTime.now().hour, radius = 16 * d)
+        val art = WidgetArt.scene(c.sprites, c.skies, s, px(inner.value), px(sceneH.value), phase, radius = 16 * d)
         val plusW = if (s.templates.isEmpty()) inner else 48.dp
         val chipW = if (s.templates.isEmpty()) 0.dp else (inner - plusW) / s.templates.size - gap
+        val season = s.themeSeason ?: phase.autoSeason
         Column(GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.widget_bg)).padding(PAD)) {
             Image(
                 ImageProvider(art), contentDescription = "Phòng mèo",
@@ -130,7 +133,7 @@ class MeowneyWideWidget : GlanceAppWidget() {
             )
             Row(GlanceModifier.padding(top = gap)) {
                 for (t in s.templates) {
-                    val bmp = WidgetArt.button(c.typeface, "${t.label}\n${formatVndShort(t.amount)}", px(chipW.value), px(rowH.value), primary = false, radius = 12 * d)
+                    val bmp = WidgetArt.button(c.typeface, "${t.label}\n${formatVndShort(t.amount)}", px(chipW.value), px(rowH.value), primary = false, radius = 12 * d, season = season)
                     Image(
                         ImageProvider(bmp), contentDescription = t.label,
                         contentScale = ContentScale.FillBounds,
@@ -146,7 +149,7 @@ class MeowneyWideWidget : GlanceAppWidget() {
                     )
                 }
                 Box {
-                    val plus = WidgetArt.button(c.typeface, if (s.templates.isEmpty()) "Ghi chi tiêu" else "+", px(plusW.value), px(rowH.value), primary = true, radius = 12 * d)
+                    val plus = WidgetArt.button(c.typeface, if (s.templates.isEmpty()) "Ghi chi tiêu" else "+", px(plusW.value), px(rowH.value), primary = true, radius = 12 * d, season = season)
                     Image(
                         ImageProvider(plus), contentDescription = "Ghi chi tiêu",
                         contentScale = ContentScale.FillBounds,
@@ -184,10 +187,20 @@ class QuickLogAction : ActionCallback {
 
 class MeowneySmallWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = MeowneySmallWidget()
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        WidgetClock.schedule(context)
+    }
 }
 
 class MeowneyWideWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = MeowneyWideWidget()
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        WidgetClock.schedule(context)
+    }
 }
 
 suspend fun updateWidgets(context: Context) {

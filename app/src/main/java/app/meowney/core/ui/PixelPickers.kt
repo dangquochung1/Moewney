@@ -39,7 +39,7 @@ fun hhmm(minute: Int) = "%02d:%02d".format(minute / 60, minute % 60)
 fun DayDot(today: Boolean, selected: Boolean, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val r = androidx.compose.ui.geometry.CornerRadius(size.height * 0.3f)
-        drawRoundRect(if (selected) Pal.Gold else if (today) Pal.GoldTint else Pal.Card, Offset.Zero, size, r)
+        drawRoundRect(if (selected) Pal.Accent else if (today) Pal.AccentTint else Pal.Card, Offset.Zero, size, r)
     }
 }
 

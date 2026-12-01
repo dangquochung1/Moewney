@@ -27,7 +27,7 @@ import androidx.navigation.NavBackStackEntry
 object Zoom {
     private const val MS = 320
 
-    /** Tells the main tabs (home and the five parts) apart: moving between them just fades. */
+    /** Tells the main tabs (home and the four parts on the bar) apart: moving between them just fades. */
     var isTab: (NavBackStackEntry) -> Boolean = { false }
 
     private fun tabSwitch(from: NavBackStackEntry, to: NavBackStackEntry) = isTab(from) && isTab(to)

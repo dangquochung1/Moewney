@@ -2,8 +2,7 @@
 
 Output (app/src/main/assets/):
   sprites/atlas_N.png + sprites/sprites.json   strips and single images, shelf-packed
-  bg/<sky>/<n>.png, planet/*.png               parallax skies and the cat's planet
-  icons/raven16.png                            16 px icon sheet (indexed by cell)
+  planet/*.png                                 the cat's planet (the sky is painted in code)
 
 sprites.json entry: {"p": page, "x": .., "y": .., "w": cellW, "h": cellH, "n": frames,
                      "fps": .., "nine": [l, t, r, b] (optional)}
@@ -94,19 +93,8 @@ SOUNDS = {
     "audio/sfx/creature/cat_purr.mp3": "purr.mp3",
 }
 
-# Parallax skies -> assets/bg/<set>/<n>.png, back to front (ParallaxSky.kt drifts them).
-# Every layer is 576 x 324 and its left and right edges meet, so it tiles sideways.
-_BG5 = "packs/New free backgrounds part5"
+# The moon pack also gives the night ground (the old pixel skies came from it too).
 _MOON = "packs/free-moon-pixel-game-backgrounds/4 background"
-SKIES = {
-    "home_day": [f"{_BG5}/background 1/{n}.png" for n in range(1, 7)],
-    "home_night": [f"{_MOON}/1.png", f"{_MOON}/3.png"],
-    "cal_day": [f"{_BG5}/background 3/{n}.png" for n in range(1, 5)],
-    "cal_night": [f"{_BG5}/background 4/{n}.png" for n in range(1, 4)],
-}
-# The day sky of home has a white disc in its back layer; the planet scene is "morning",
-# so that layer becomes plain sky.
-FLAT_SKY = {"home_day/1.png"}
 
 # The ground under the cat's feet: a 102 x 102 image whose disc is 100 px wide with its top
 # at row 1 (PlanetScene in PlanetStage.kt relies on that). The Earth art is 34 x 33 px, so it
@@ -162,19 +150,6 @@ def write_planets(out: Path):
     canvas = Image.new("RGBA", (PLANET_SIZE, PLANET_SIZE))
     canvas.alpha_composite(moon, (1, 0))  # its soft rim was cut, so the disc starts a row lower
     canvas.save(out / "moon.png", optimize=True)
-
-
-def write_skies(out: Path):
-    if out.exists():
-        shutil.rmtree(out)
-    for name, layers in SKIES.items():
-        d = out / name
-        d.mkdir(parents=True)
-        for i, src in enumerate(layers, start=1):
-            im = Image.open(ART / src).convert("RGBA")
-            if f"{name}/{i}.png" in FLAT_SKY:
-                im = Image.new("RGBA", im.size, im.getpixel((0, 0)))
-            im.save(d / f"{i}.png", optimize=True)
 
 
 # Licence files that must ship with the app (shown on the Credits screen).
@@ -367,9 +342,6 @@ def write(items, pages):
     (sprites_dir / "sprites.json").write_text(
         json.dumps({"pages": names, "sprites": entries}, separators=(",", ":")), encoding="utf-8")
 
-    icons = OUT / "icons"
-    icons.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(ART / "gfx/icons/raven_icons_16.png", icons / "raven16.png")
     licenses = OUT / "licenses"
     licenses.mkdir(parents=True, exist_ok=True)
     for src, dst in LICENSES.items():
@@ -382,7 +354,6 @@ def write(items, pages):
     music.mkdir(parents=True, exist_ok=True)
     for src, dst in MUSIC.items():
         shutil.copyfile(ART / src, music / dst)
-    write_skies(OUT / "bg")
     write_planets(OUT / "planet")
     return entries
 

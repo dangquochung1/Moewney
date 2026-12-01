@@ -1,5 +1,19 @@
 package app.meowney.feature.notes
 
+import app.meowney.core.notes.Mood
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import app.meowney.core.ui.Soft
+import app.meowney.core.ui.ThemeSeason
+import app.meowney.core.ui.SeasonLook
+import app.meowney.core.ui.SeasonBackdrop
+import androidx.compose.material.icons.rounded.Palette
+import app.meowney.core.ui.RoundIconButton
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +80,9 @@ data class NotesActions(
 class NotesViewModel(val c: AppContainer, initialTab: Int) : ViewModel() {
     val tab = MutableStateFlow(initialTab)
     val tagFilter = MutableStateFlow<Long?>(null)
+
+    /** The palette: one season for the whole app, or null to follow the month. */
+    fun pinSeason(season: ThemeSeason?) = viewModelScope.launch { c.settings.pinSeason(season) }
     val cards: StateFlow<List<NoteFull>?> = tagFilter.flatMapLatest { c.notes.cards(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val tags: StateFlow<List<NoteTagEntity>> = c.notes.tags.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -84,12 +101,18 @@ fun NotesScreen(vm: NotesViewModel, diary: DiaryViewModel, actions: NotesActions
     var menu by remember { mutableStateOf(false) }
     var managingTags by remember { mutableStateOf(false) }
 
+    val diaryMonth by diary.month.collectAsState()
+    var pickingSeason by remember { mutableStateOf(false) }
+    // the notebook wears the season of the month shown: sky, falling petals or snow, and its landscape
+    val season = if (tab == 0) SeasonLook.forMonth(diaryMonth) else SeasonLook.season
     PixelScreen(
         "Sổ tay",
         onBack = null,
+        backdrop = { SeasonBackdrop(Modifier.fillMaxSize(), season = season, animate = true, ground = true) },
         actions = {
-            PixelTextButton("Tìm", onClick = actions.onSearch, look = ButtonLook.Plain)
-            PixelTextButton("⋯", onClick = { menu = true }, look = ButtonLook.Plain)
+            RoundIconButton(Icons.Rounded.Palette, "Mùa", onClick = { pickingSeason = true })
+            RoundIconButton(Icons.Rounded.Search, "Tìm", onClick = actions.onSearch)
+            RoundIconButton(Icons.Rounded.MoreHoriz, "Thêm", onClick = { menu = true })
         },
     ) {
         Row(Modifier.fillMaxWidth().padding(bottom = m.unit * 2), horizontalArrangement = Arrangement.spacedBy(m.unit)) {
@@ -114,6 +137,7 @@ fun NotesScreen(vm: NotesViewModel, diary: DiaryViewModel, actions: NotesActions
         }
     }
     if (managingTags) TagManageDialog(vm) { managingTags = false }
+    if (pickingSeason) SeasonPickerDialog(SeasonLook.pinned, onPick = { vm.pinSeason(it); pickingSeason = false }, onDismiss = { pickingSeason = false })
 }
 
 @Composable
@@ -257,3 +281,30 @@ fun NoteBinScreen(vm: NoteBinViewModel, onBack: () -> Unit, onOpen: (Long) -> Un
 }
 
 private fun updated(n: NoteFull) = shortDate(Instant.ofEpochMilli(n.note.updatedAt).atZone(ZoneId.systemDefault()).toLocalDate())
+
+/** The palette button's choices: follow the month, or keep one season (with three of its faces to see it). */
+@Composable
+private fun SeasonPickerDialog(pinned: ThemeSeason?, onPick: (ThemeSeason?) -> Unit, onDismiss: () -> Unit) {
+    val type = LocalPixelType.current
+    PixelDialog(onDismiss = onDismiss) {
+        PixelText("Giao diện theo mùa", style = type.title, color = Pal.Ink)
+        PixelText("Xuân tháng 1–3, Hè 4–6, Thu 7–9, Đông 10–12. Giữ một mùa thì cả app mặc mùa đó.", style = type.caption, color = Pal.InkSoft)
+        val today = ThemeSeason.of(java.time.LocalDate.now())
+        val rows = listOf<Pair<ThemeSeason?, String>>(null to "Tự động theo tháng (đang ${today.label})") + ThemeSeason.entries.map { it to it.label }
+        for ((season, label) in rows) {
+            val on = pinned == season
+            Row(
+                Modifier.fillMaxWidth().clip(Soft.Small)
+                    .background(if (on) Pal.AccentTint else Pal.Well)
+                    .then(if (on) Modifier.border(1.5.dp, Pal.Accent, Soft.Small) else Modifier)
+                    .clickable { onPick(season) }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                PixelText(label, style = type.bodyBold, color = Pal.Ink, modifier = Modifier.weight(1f))
+                for (level in listOf(5, 3, 1)) MoodFace(Mood.of(level), season ?: today, size = 30.dp)
+            }
+        }
+    }
+}

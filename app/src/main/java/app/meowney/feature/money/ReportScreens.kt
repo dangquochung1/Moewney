@@ -1,5 +1,6 @@
 package app.meowney.feature.money
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.meowney.core.ui.AppIconBadge
 import app.meowney.AppContainer
 import app.meowney.core.CatEvent
 import app.meowney.core.data.Bar
@@ -49,7 +51,6 @@ import app.meowney.core.ui.PixelProgress
 import app.meowney.core.ui.PixelScreen
 import app.meowney.core.ui.PixelText
 import app.meowney.core.ui.PixelTextButton
-import app.meowney.core.ui.RavenIcon
 import app.meowney.core.ui.SpeechBubble
 import app.meowney.feature.entry.jarColor
 import kotlinx.coroutines.delay
@@ -159,7 +160,7 @@ fun ReportScreen(vm: ReportViewModel, analytics: AnalyticsViewModel, catColor: I
                 }
             }
             if (r.data.byCategory.isNotEmpty()) item {
-                ChartPanel("Chi nhiều nhất") { HBars(r.data.byCategory) { Pal.Gold } }
+                ChartPanel("Chi nhiều nhất") { HBars(r.data.byCategory) { Pal.Expense } }
             }
             item { ChartPanel("Chi theo ngày") { DayChart(r.data) } }
             r.data.mood?.let { mood -> item { ChartPanel("Tâm trạng") { MoodRow(mood) } } }
@@ -273,7 +274,7 @@ private fun Totals(d: ReportData) {
 private fun ChartPanel(title: String, content: @Composable () -> Unit) {
     val m = LocalPixelMetrics.current
     Column(verticalArrangement = Arrangement.spacedBy(m.unit * 2)) {
-        PixelText(title.uppercase(), style = LocalPixelType.current.bodyBold, color = Pal.GoldDeep)
+        PixelText(title.uppercase(), style = LocalPixelType.current.bodyBold, color = Pal.AccentDeep)
         content()
     }
 }
@@ -291,7 +292,7 @@ private fun MoodRow(mood: app.meowney.core.notes.MoodSummary) {
             Triple("Buồn", mood.bad, app.meowney.core.notes.Mood.BAD),
         )) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.unit * 2)) {
-                app.meowney.feature.notes.MoodIcon(md, scale = (m.ui - 2).coerceAtLeast(2), framed = true)
+                app.meowney.feature.notes.MoodIcon(md, 30.dp)
                 Column(Modifier.weight(1f)) {
                     Row {
                         PixelText(label, style = type.body, color = Pal.Ink, modifier = Modifier.weight(1f))
@@ -314,7 +315,7 @@ private fun HBars(bars: List<Bar>, color: (Bar) -> Color) {
         for (b in bars) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (b.icon >= 0) {
-                    RavenIcon(b.icon)
+                    AppIconBadge(b.icon, size = 28.dp)
                     Spacer(Modifier.width(m.unit * 2))
                 }
                 Column(Modifier.weight(1f)) {
@@ -351,7 +352,7 @@ private fun DayChart(d: ReportData) {
                 val x = left + i * col * u
                 if (v > 0) {
                     val h = ((v.toFloat() / max) * 38).toInt().coerceAtLeast(1) * u
-                    drawRect(if (i == peak) Pal.Gold else Pal.Sky, Offset(x, floor - h), Size((col - 1) * u, h))
+                    drawRect(if (i == peak) Pal.Expense else Pal.Sky, Offset(x, floor - h), Size((col - 1) * u, h))
                 } else if (i in start..today) {
                     drawRect(Pal.Green, Offset(x, floor - u), Size((col - 1) * u, u)) // a no-spend day
                 }

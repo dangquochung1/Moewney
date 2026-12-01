@@ -245,7 +245,7 @@ fun PaperPicker(selected: Int, onPick: (Int) -> Unit) {
         NOTE_PAPERS.forEachIndexed { i, col ->
             Canvas(
                 Modifier.size(m.unit * 14)
-                    .border(m.unit, if (i == selected) Pal.Gold else Pal.Line)
+                    .border(m.unit, if (i == selected) Pal.Accent else Pal.Line)
                     .clickable { onPick(i) },
             ) {
                 val inset = m.ui * 2f

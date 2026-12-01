@@ -37,13 +37,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.meowney.core.ui.StarMark
+import app.meowney.core.ui.BarClearance
 import app.meowney.AppContainer
-import app.meowney.container
 import app.meowney.core.CatEvent
 import app.meowney.core.calendar.CalendarEngine
 import app.meowney.core.calendar.EventRepeat
@@ -60,7 +60,7 @@ import app.meowney.core.sound.Sfx
 import app.meowney.core.ui.ButtonLook
 import app.meowney.core.ui.LocalPixelType
 import app.meowney.core.ui.Pal
-import app.meowney.core.ui.ParallaxSky
+import app.meowney.core.ui.SeasonBackdrop
 import app.meowney.core.ui.PixelCheckbox
 import app.meowney.core.ui.PixelChip
 import app.meowney.core.ui.PixelDialog
@@ -69,7 +69,6 @@ import app.meowney.core.ui.PixelScreen
 import app.meowney.core.ui.PixelTabs
 import app.meowney.core.ui.PixelText
 import app.meowney.core.ui.PixelTextButton
-import app.meowney.core.ui.SkyLibrary
 import app.meowney.core.ui.StatusBarIcons
 import app.meowney.core.ui.WEEKDAYS_SHORT
 import app.meowney.core.ui.hhmm
@@ -228,25 +227,21 @@ class CalendarActions(
 fun CalendarScreen(vm: CalendarViewModel, actions: CalendarActions) {
     val s by vm.state.collectAsState()
     val type = LocalPixelType.current
-    val skies = LocalContext.current.container.skies
     val night by rememberNight()
     var adding by remember { mutableStateOf(false) }
     var pickingLabels by remember { mutableStateOf(false) }
     var list by remember { mutableStateOf<String?>(null) } // "inbox" / "overdue"
     var eventMenu by remember { mutableStateOf<EventItem?>(null) }
-    // a sky behind the day and week views (day: clouds, 18h–7h: night clouds)
-    val sky = s.view != CalView.MONTH
-    if (sky) StatusBarIcons(darkBehind = night)
+    // one sky behind all three views (the season's day sky, 18h–7h its night sky)
+    StatusBarIcons(darkBehind = night)
 
     PixelScreen(
         "Lịch",
         onBack = null,
-        titleColor = if (sky && night) Pal.Card else Pal.Ink,
-        backdrop = if (!sky) null else {
-            {
-                Crossfade(night, animationSpec = tween(1_500), label = "calendar sky") { dark ->
-                    ParallaxSky(skies.sky(if (dark) SkyLibrary.CAL_NIGHT else SkyLibrary.CAL_DAY), Modifier.fillMaxSize())
-                }
+        titleColor = if (night) Pal.Card else Pal.Ink,
+        backdrop = {
+            Crossfade(night, animationSpec = tween(1_500), label = "calendar sky") { dark ->
+                SeasonBackdrop(Modifier.fillMaxSize(), night = dark, animate = true)
             }
         },
         actions = { PixelTextButton("+", onClick = { adding = true }) },
@@ -273,7 +268,7 @@ fun CalendarScreen(vm: CalendarViewModel, actions: CalendarActions) {
             when (s.view) {
                 CalView.DAY -> DayView(s, vm, actions, detail) { eventMenu = it }
                 CalView.WEEK -> WeekView(s, vm, actions, night, detail) { eventMenu = it }
-                CalView.MONTH -> MonthView(s, vm, actions, detail) { eventMenu = it }
+                CalView.MONTH -> MonthView(s, vm, actions, night, detail) { eventMenu = it }
             }
         }
     }
@@ -319,7 +314,7 @@ fun CalendarScreen(vm: CalendarViewModel, actions: CalendarActions) {
 // ------------------------------------------------------------------ month
 
 @Composable
-private fun MonthView(s: CalendarUi, vm: CalendarViewModel, actions: CalendarActions, extra: @Composable () -> Unit, onEventMenu: (EventItem) -> Unit) {
+private fun MonthView(s: CalendarUi, vm: CalendarViewModel, actions: CalendarActions, night: Boolean, extra: @Composable () -> Unit, onEventMenu: (EventItem) -> Unit) {
     val type = LocalPixelType.current
     val today = LocalDate.now()
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -327,11 +322,11 @@ private fun MonthView(s: CalendarUi, vm: CalendarViewModel, actions: CalendarAct
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 PixelTextButton("<", onClick = { vm.shiftMonth(-1) }, look = ButtonLook.Plain)
-                PixelText("Tháng ${s.month.monthValue}/${s.month.year}", style = type.title, color = Pal.Ink, align = TextAlign.Center, modifier = Modifier.weight(1f))
+                PixelText("Tháng ${s.month.monthValue}/${s.month.year}", style = type.title, color = if (night) Pal.Card else Pal.Ink, align = TextAlign.Center, modifier = Modifier.weight(1f))
                 PixelTextButton(">", onClick = { vm.shiftMonth(1) }, look = ButtonLook.Plain)
             }
         }
-        item { MonthGrid(s, vm) }
+        item { MonthGrid(s, vm, night) }
         item {
             PixelPanel(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -347,12 +342,12 @@ private fun MonthView(s: CalendarUi, vm: CalendarViewModel, actions: CalendarAct
                 }
             }
         }
-        item { Spacer(Modifier.height(12.dp)) }
+        item { Spacer(Modifier.height(12.dp + BarClearance)) }
     }
 }
 
 @Composable
-private fun MonthGrid(s: CalendarUi, vm: CalendarViewModel) {
+private fun MonthGrid(s: CalendarUi, vm: CalendarViewModel, night: Boolean) {
     val type = LocalPixelType.current
     val (start, _) = gridRange(s.month)
     val today = LocalDate.now()
@@ -369,7 +364,7 @@ private fun MonthGrid(s: CalendarUi, vm: CalendarViewModel) {
         },
     ) {
         Row {
-            for (d in WEEKDAYS_SHORT) PixelText(d, style = type.caption, color = Pal.InkSoft, align = TextAlign.Center, modifier = Modifier.weight(1f))
+            for (d in WEEKDAYS_SHORT) PixelText(d, style = type.caption, color = if (night) Pal.Card else Pal.InkSoft, align = TextAlign.Center, modifier = Modifier.weight(1f))
         }
         for (week in 0 until 6) {
             val monday = start.plusDays(week * 7L)
@@ -400,8 +395,8 @@ private fun DayCell(d: CalDay, inMonth: Boolean, today: Boolean, selected: Boole
             .aspectRatio(0.82f)
             .padding(2.dp)
             .clip(shape)
-            .background(if (today) Pal.GoldTint else if (inMonth) Pal.Card else Pal.Well)
-            .border(if (selected) 1.5.dp else 1.dp, if (selected) Pal.Gold else Pal.Line, shape),
+            .background(if (today) Pal.AccentTint else if (inMonth) Pal.Card else Pal.Well)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) Pal.Accent else Pal.Line, shape),
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val u = 2.dp.toPx()
@@ -450,7 +445,10 @@ fun TodoRow(t: TodoItem, vm: CalendarViewModel, actions: CalendarActions, showDa
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PixelCheckbox(t.done, onCheckedChange = { vm.toggleTodo(t) })
             Column(Modifier.weight(1f).clickable { actions.onTodo(t.todo.id) }) {
-                PixelText((if (t.todo.starred) "★ " else "") + t.todo.title, style = type.bodyBold, color = if (t.done) Pal.InkSoft else Pal.Ink, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (t.todo.starred) StarMark()
+                    PixelText(t.todo.title, style = type.bodyBold, color = if (t.done) Pal.InkSoft else Pal.Ink, maxLines = 1)
+                }
                 val late = t.day?.let { if (!t.done && it.isBefore(today)) "trễ ${ChronoUnit.DAYS.between(it, today)} ngày" else null }
                 val bits = listOfNotNull(
                     if (showDay) t.day?.let { shortDate(it) } else null,

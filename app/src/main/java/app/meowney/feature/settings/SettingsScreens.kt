@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.meowney.core.ui.ThemeSeason
 import app.meowney.AppContainer
 import app.meowney.core.backup.BackupManager
 import app.meowney.core.backup.CsvExporter
@@ -67,6 +68,9 @@ class SettingsViewModel(private val c: AppContainer, private val context: Contex
         EveningReminder.schedule(context, s.reminderMinute, s.reminderOn)
         app.meowney.core.notify.CalendarReminder.schedule(context)
     }
+
+    /** The palette: one season for the whole app, or null to follow the month. */
+    fun pinSeason(season: ThemeSeason?) = viewModelScope.launch { c.settings.pinSeason(season) }
 
     fun toggleTone(tone: CatTone) = update { s ->
         s.copy(mutedTones = if (tone.name in s.mutedTones) s.mutedTones - tone.name else s.mutedTones + tone.name)
@@ -128,7 +132,7 @@ private fun isXiaomi() = Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redm
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onXiaomi: () -> Unit, onCredits: () -> Unit, onUiKit: () -> Unit) {
+fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onGift: (String) -> Unit, onXiaomi: () -> Unit, onCredits: () -> Unit, onUiKit: () -> Unit) {
     val s by vm.settings.collectAsState()
     val m = LocalPixelMetrics.current
     val type = LocalPixelType.current
@@ -148,10 +152,26 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onXiaomi: () -> Un
 
     PixelScreen("Cài đặt", onBack = onBack) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(m.unit * 3)) {
-            message?.let { PixelText(it, style = type.bodyBold, color = Pal.GoldDeep) }
+            message?.let { PixelText(it, style = type.bodyBold, color = Pal.AccentDeep) }
 
             Section("Mèo") {
                 PixelTextField(s.catName, { n -> vm.update { it.copy(catName = n.take(16)) } }, Modifier.fillMaxWidth())
+            }
+            Section("Quà") {
+                PixelText("Vòng quay, cửa hàng, phần thưởng tự đặt và tủ cúp của mèo (cũng mở từ nút quà cạnh bánh răng ở trang chủ).", style = type.caption, color = Pal.InkSoft)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(m.unit * 2), verticalArrangement = Arrangement.spacedBy(m.unit * 2)) {
+                    PixelTextButton("Vòng quay", onClick = { onGift("WHEEL") }, look = ButtonLook.Plain)
+                    PixelTextButton("Cửa hàng", onClick = { onGift("SHOP") }, look = ButtonLook.Plain)
+                    PixelTextButton("Tự thưởng", onClick = { onGift("REAL") }, look = ButtonLook.Plain)
+                    PixelTextButton("Thành tích", onClick = { onGift("TROPHY") }, look = ButtonLook.Plain)
+                }
+            }
+            Section("Giao diện") {
+                PixelText("Màu và cảnh nền đổi theo mùa: Xuân tháng 1–3, Hè 4–6, Thu 7–9, Đông 10–12. Chọn một mùa để giữ cố định.", style = type.caption, color = Pal.InkSoft)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(m.unit * 2), verticalArrangement = Arrangement.spacedBy(m.unit * 2)) {
+                    PixelChip("Theo tháng", selected = s.themeSeason == null) { vm.pinSeason(null) }
+                    for (season in ThemeSeason.entries) PixelChip(season.label, selected = s.themeSeason == season.name) { vm.pinSeason(season) }
+                }
             }
             Section("Dữ liệu") {
                 PixelText("Dữ liệu chỉ nằm trên máy này. Sao lưu định kỳ rồi cất file lên Drive/Zalo.", style = type.caption, color = Pal.InkSoft)
@@ -302,13 +322,13 @@ private val CREDITS = listOf(
     "Ninja Adventure (UI gỗ, nhiều sprite)" to "Pixel-boy & AAA - CC0",
     "Cozy Cat Pixel Art Pack (ổ, bát, len, thùng)" to "FOTOPIXY - dùng tự do, cấm bán lại asset",
     "Sunnyside World" to "Daniel Diggle",
-    "Raven Fantasy Icons" to "clockworkraven",
     "Mèo 6 màu, nội thất nhà, tháp mèo, nhà thú cưng, đồ chơi" to "pack miễn phí - chưa rõ tác giả",
     "Âm thanh hiệu ứng" to "từ kho asset của game cũ",
     "Tiếng mèo gừ gừ (purring cat)" to "Universfield - Pixabay",
-    "Nền trời mây và trời trăng" to "CraftPix.net - giấy phép craftpix.net/file-licenses",
+    "Mặt Trăng pixel (từ gói nền trời trăng)" to "CraftPix.net - giấy phép craftpix.net/file-licenses",
     "Trái Đất pixel" to "chưa rõ tác giả",
     "Font Nunito" to "The Nunito Project Authors - SIL Open Font License 1.1",
+    "Material Icons (icon danh mục, thói quen, thanh dưới)" to "Google - Apache License 2.0",
 )
 
 @Composable

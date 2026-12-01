@@ -49,12 +49,16 @@ Không có tài khoản, không có máy chủ: dữ liệu nằm trong máy, sa
 
 | Thay đổi | Mô tả |
 |---|---|
-| Mèo trên hành tinh | Phòng tròn được thay bằng một hành tinh nhỏ giữa bầu trời nhiều lớp trôi chậm, trời ngày và trời đêm đổi theo giờ |
-| Mèo lười, biết gừ gừ | Ngủ theo giờ (8–12h và 21–4h), đi vài bước rồi nằm chỗ khác; vuốt ve thì ngáp, liếm lông và gừ gừ |
-| Thanh điều hướng 6 mục | Mèo · Tiền · Thói quen · Lịch · Sổ tay · Quà, luôn ở dưới màn hình |
+| Mèo trên hành tinh | Phòng tròn được thay bằng một hành tinh nhỏ giữa bầu trời trôi chậm, trời ngày và trời đêm đổi theo giờ |
+| Mèo hay đi dạo, biết gừ gừ | Ngủ theo giờ (8–12h và 21–4h); lúc thức cứ 20–45 giây lại đi một đoạn, Trái Đất quay theo; vuốt ve thì ngáp, liếm lông và gừ gừ |
+| Giao diện theo mùa | Xuân (tháng 1–3) hoa anh đào hồng, Hè (4–6) hoa vàng, Thu (7–9) quả hồng cam, Đông (10–12) bong bóng xanh băng. Nền trời, cảnh đất, nút chính, tab đang chọn đổi theo mùa; xu vẫn vàng. Ghim một mùa ở **Cài đặt → Giao diện** hoặc nút bảng màu ở Sổ tay |
+| Thanh điều hướng 5 mục | Tiền · Thói quen · (mèo) · Lịch · Sổ tay; nút giữa là chính con mèo của bạn trong vòng tròn nhô lên |
+| Quà cạnh Cài đặt | Nút quà ở góc trên trang chủ (chấm đỏ khi còn lượt quay) và mục **Cài đặt → Quà**; 4 tab Vòng quay · Cửa hàng · Tự thưởng · Thành tích |
 | Trang chủ mới | Hành tinh ở trên, các thẻ trong ngày ở dưới: hoá đơn, nhật ký, thói quen, lịch, ghi chú ghim, đã tiêu hôm nay |
-| Lịch Ngày / Tuần / Tháng | Nhớ chế độ xem lần trước; Tuần có mục tiêu tuần |
-| Quà còn 4 tab | Vòng quay · Cửa hàng (gộp Tủ đồ) · Tự thưởng · Thành tích (gộp thử thách tháng) |
+| Thói quen | Thẻ Pomodoro ở đầu tab, thói quen ở dưới; chưa có thì có 4 gợi ý chạm-là-tạo; form tạo mới rộng hết màn; nhấn giữ thẻ để Sửa / Xoá hẳn |
+| Icon mới | Danh mục, thói quen, xu, cúp dùng icon vector bo tròn nhiều màu thay cho icon pixel (rương và vòng quay vẫn pixel); dữ liệu cũ tự đổi sang icon gần nghĩa |
+| Nhật ký theo mùa | Tâm trạng là các khuôn mặt hoa anh đào / hoa vàng / quả hồng / bong bóng; lịch nhật ký dạng sticker, cảnh mùa ở đáy |
+| Lịch Ngày / Tuần / Tháng | Cả ba chung một nền trời; nhớ chế độ xem lần trước; Tuần có mục tiêu tuần |
 | Chữ Nunito | Chữ đọc và bấm dùng Nunito, font pixel chỉ để trang trí |
 
 ---
@@ -97,7 +101,7 @@ Không có tài khoản, không có máy chủ: dữ liệu nằm trong máy, sa
 |---|---|
 | Mèo | 6 màu lông, đặt tên; sống trên một hành tinh nhỏ, ngủ theo giờ; vuốt để vuốt ve (mèo gừ gừ), chạm để nói chuyện |
 | Xu | Nhận khi ghi sổ, xong thói quen, viết nhật ký, giữ chuỗi ngày |
-| Quà | 4 tab: vòng quay mỗi ngày; cửa hàng gộp tủ đồ (mèo, đồ ăn, mũ, đồ chơi…); thưởng thật do bạn tự đặt; thành tích gồm tủ cúp và thử thách tháng |
+| Quà | Mở từ nút quà cạnh bánh răng hoặc **Cài đặt → Quà**. 4 tab: vòng quay mỗi ngày; cửa hàng gộp tủ đồ (mèo, đồ ăn, mũ, đồ chơi…); thưởng thật do bạn tự đặt; thành tích gồm tủ cúp (huy chương đồng / bạc / vàng) và thử thách tháng |
 | Mùa | Tết, Halloween, Noel, mùa thu: đồ trang trí, nhạc và thời tiết riêng |
 
 ### Widget
@@ -106,7 +110,7 @@ Không có tài khoản, không có máy chủ: dữ liệu nằm trong máy, sa
 | Nhỏ 2×2 | Mèo trên hành tinh, chạm để ghi chi |
 | Ghi nhanh 4×2 | Mèo trên hành tinh và 3 nút chi hay dùng, bấm là ghi luôn không cần mở app |
 
-Cảnh vẽ từ chính bầu trời, hành tinh và sprite mèo của app (trời ngày hoặc đêm theo giờ), mèo đội mũ bạn đã chọn trong Cửa hàng. Mèo ngủ cùng giờ với trong app (8–12h và 21–4h), vui khi đã ghi sổ, lo khi có lọ âm, giận khi có việc quá hạn, buồn khi bạn hai ngày không mở app. Widget không hiện tiền. Thêm widget từ **Cài đặt → Widget** hoặc giữ tay lên màn hình chính.
+Cảnh vẽ từ chính bầu trời theo mùa, hành tinh và sprite mèo của app (trời ngày hoặc đêm theo giờ), mèo đội mũ bạn đã chọn trong Cửa hàng. Một báo thức chung vẽ lại cả hai widget đúng lúc đổi ngày/đêm, mèo ngủ/thức hay sang mùa mới, nên 2×2 và 4×2 luôn lật cùng lúc. Mèo ngủ cùng giờ với trong app (8–12h và 21–4h), vui khi đã ghi sổ, lo khi có lọ âm, giận khi có việc quá hạn, buồn khi bạn hai ngày không mở app. Widget không hiện tiền. Thêm widget từ **Cài đặt → Widget** hoặc giữ tay lên màn hình chính.
 
 ### Thông báo từ mèo
 Mọi thông báo đến như tin nhắn, có mặt mèo theo đúng cảm xúc. Từng loại bật/tắt được trong **Cài đặt → Thông báo của mèo**, có nút **Gửi thử**.
@@ -209,7 +213,7 @@ app/src/main/java/app/meowney/
 │   ├── habit/  calendar/    # HabitEngine, CalendarEngine
 │   ├── notes/  game/        # sổ tay, nhật ký, xu, mùa, thử thách
 │   ├── notify/              # CatNotifier, NudgeEngine, các bộ nhắc
-│   ├── ui/                  # Theme (bảng màu Pal, Nunito), PixelKit, PixelForms, PixelPickers, BottomBar, ParallaxSky
+│   ├── ui/                  # Theme (bảng màu Pal, Nunito), SeasonLook, SeasonSky, AppIcons, PixelKit, PixelForms, PixelPickers, BottomBar
 │   ├── sprite/  sound/      # atlas sprite, nhạc, hiệu ứng
 │   └── backup/              # sao lưu .zip, xuất CSV
 ├── feature/
@@ -217,9 +221,9 @@ app/src/main/java/app/meowney/
 │   ├── entry/               # ghi sổ, rót thu nhập, mượn lọ
 │   ├── money/               # tiền, lọ, ví, mục tiêu, nợ, định kỳ, tổng kết, phân tích
 │   ├── habit/  calendar/  notes/  game/  settings/  onboarding/  uikit/
-└── widget/                  # MeowneyWidgets (Glance), WidgetArt (vẽ mèo trên hành tinh)
+└── widget/                  # MeowneyWidgets (Glance), WidgetArt (vẽ mèo trên hành tinh), WidgetClock (báo thức đổi ngày/đêm)
 
-app/src/main/assets/         # sprite atlas, nền trời bg/, hành tinh planet/, nhạc, âm thanh
+app/src/main/assets/         # sprite atlas, hành tinh planet/, nhạc, âm thanh (trời vẽ bằng code trong SeasonSky)
 app/schemas/                 # lược đồ Room từng phiên bản (dùng cho test migration)
 tools/                       # script Python dựng asset
 docs/screenshots/            # ảnh trong README
@@ -272,7 +276,7 @@ rồi chạy `gradlew.bat assembleRelease`. Không có file này thì bản rele
 
 ## Kiểm thử
 
-131 unit test chạy trên JVM (Robolectric cho phần cần Android):
+150 unit test chạy trên JVM (Robolectric cho phần cần Android):
 
 ```bat
 gradlew.bat testDebugUnitTest
@@ -283,7 +287,8 @@ gradlew.bat testDebugUnitTest
 | Quy tắc tiền | `MoneyEngineTest`, `PlanEnginesTest`, `AnalyticsEngineTest` |
 | Repository trên Room thật | `MoneyRepositoryTest`, `ReportsTest`, `HabitRepositoryTest`, `CalendarRepositoryTest`, `NoteRepositoryTest`, `GameRepositoryTest` |
 | Migration 1→7 | `MigrationTest` |
-| Mèo, thông báo, widget | `CatLinesTest`, `CatBrainTest`, `PlanetSceneTest`, `NudgeEngineTest`, `CatSceneTest` |
+| Mèo, thông báo, widget | `CatLinesTest`, `CatBrainTest`, `PlanetSceneTest`, `NudgeEngineTest`, `CatSceneTest`, `WidgetClockTest` |
+| Giao diện | `SeasonLookTest` (tháng → mùa, ghim mùa), `AppIconsTest` (id icon, icon cũ đổi sang icon mới) |
 | Khác | lịch (cả chế độ Ngày/Tuần), thói quen, nhật ký, định dạng tiền, sao lưu ảnh |
 
 ---
@@ -295,7 +300,7 @@ gradlew.bat testDebugUnitTest
 | Script | Làm gì |
 |---|---|
 | `tools/patch_font.py` | Pixeloid + 32 chữ Việt còn thiếu → `res/font/meowney_pixel_*.ttf` |
-| `tools/pack_assets.py` | Sprite chọn lọc → `app/src/main/assets/sprites/` (atlas + `sprites.json`), âm thanh, nền trời nhiều lớp `bg/`, hành tinh `planet/` (Trái Đất phóng Scale3x) |
+| `tools/pack_assets.py` | Sprite chọn lọc → `app/src/main/assets/sprites/` (atlas + `sprites.json`), âm thanh, hành tinh `planet/` (Trái Đất phóng Scale3x) |
 | `tools/make_nunito.py` | Nunito (biến thiên) → 4 độ đậm tĩnh `res/font/nunito_*.ttf` |
 | `tools/make_icon.py` | Icon mèo ôm xu (`--sheet x.png` xem phương án, `--pick N` chọn; đang dùng 5) |
 
@@ -309,13 +314,13 @@ Chạy lại `pack_assets.py` trước `make_icon.py` (script sau đọc atlas).
 |---|---|
 | Font Pixeloid (bản thêm chữ Việt: Meowney Pixel) | GGBotNet, SIL Open Font License 1.1 |
 | Font Nunito | The Nunito Project Authors, SIL Open Font License 1.1 |
-| Nền trời mây và trời trăng | CraftPix.net, giấy phép craftpix.net/file-licenses |
+| Mặt Trăng pixel (từ gói nền trời trăng) | CraftPix.net, giấy phép craftpix.net/file-licenses |
+| Material Symbols / Material Icons | Google, Apache License 2.0 |
 | Trái Đất pixel | chưa rõ tác giả |
 | Tiếng mèo gừ gừ (purring cat) | Universfield, Pixabay |
 | Ninja Adventure (nhiều sprite) | Pixel-boy & AAA, CC0 |
 | Cozy Cat Pixel Art Pack (ổ, bát, len, thùng) | FOTOPIXY, dùng tự do, không bán lại asset |
 | Sunnyside World | Daniel Diggle |
-| Raven Fantasy Icons | clockworkraven |
 | Mèo 6 màu, nội thất, tháp mèo, đồ chơi | pack miễn phí, chưa rõ tác giả |
 
 Giấy phép kèm theo nằm trong `app/src/main/assets/licenses/`. Danh sách đầy đủ xem trong app: **Cài đặt → Ghi công**.
